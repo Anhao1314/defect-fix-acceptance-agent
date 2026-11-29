@@ -74,7 +74,7 @@ class BrowserSidecarTests(unittest.TestCase):
         self.workspace.mkdir()
         (self.workspace / "index.html").write_text(
             "<!doctype html><html><head><meta charset='utf-8'><title>Preview OK</title></head>"
-            "<body><h1>Hello FCode</h1>"
+            "<body><h1>Hello FixAccept</h1>"
             "<button id='go' onclick=\"document.getElementById('out').textContent='已点击'\">提交</button>"
             "<a href='/next'>下一节</a><input id='q' name='q'>"
             "<div id='out'></div></body></html>",
@@ -100,7 +100,7 @@ class BrowserSidecarTests(unittest.TestCase):
         self.assertTrue(result["available"], result)
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["title"], "Preview OK")
-        self.assertIn("Hello FCode", result["text"])
+        self.assertIn("Hello FixAccept", result["text"])
         self.assertIn("提交", [item["text"] for item in result["elements"]])
         shot = result["screenshot"]
         self.assertIsNotNone(shot)

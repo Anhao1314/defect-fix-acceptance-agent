@@ -1,4 +1,4 @@
-/* ============================================================ FCode console — 组件层（Paper & Proof）
+/* ============================================================ FixAccept console — 组件层（Paper & Proof）
    职责：按钮 / 卡片 / 表单 / 审批与判断面（card、badge、out、apv-*、judgment、
    review-*、seal、led-table、tok-split）等组件视觉，以及 run / settings /
    ledger 视图配方。加载顺序（index.html <head>）：app.css → desktop.css →

@@ -52,7 +52,7 @@ def default_artifact_db_path() -> Path:
     import sys
 
     if sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support" / "FCode"
+        base = Path.home() / "Library" / "Application Support" / "FixAccept"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "fcode"
     base.mkdir(parents=True, exist_ok=True)

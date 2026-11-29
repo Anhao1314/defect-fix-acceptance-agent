@@ -1,6 +1,6 @@
 "use strict";
 
-/* FCode 浏览器 E2E（Playwright）。
+/* FixAccept 浏览器 E2E（Playwright）。
  *
  * 全部用离线确定性 mock（offline-deterministic-mock / offline-chat-mock），
  * 不需要任何 API key；运行目录与 chat.sqlite 通过 FCODE_RUNS_DIR 隔离到

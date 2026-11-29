@@ -83,7 +83,7 @@ class Manifest:
     Each record signs ``{id, kind, payload, prev_hash, at}``. The record hash
     is the next record's ``prev_hash``. This is deliberately smaller than the
     runtime's HMAC receipt chain: the pilot is testing handoff orchestration,
-    not replacing FCode's existing evidence layer.
+    not replacing FixAccept's existing evidence layer.
     """
 
     def __init__(self, path: Path) -> None:

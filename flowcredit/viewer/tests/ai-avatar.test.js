@@ -24,7 +24,7 @@ test("锚定的运行决定状态：只有 succeeded 才算完成", () => {
   assert.equal(avatarStateFor({ status: "done", text: "hi" }), "idle");
 });
 
-test("官方像素机器人比例：暖橙机体、两只竖眼、短四肢与 FCode 识别件", () => {
+test("官方像素机器人比例：暖橙机体、两只竖眼、短四肢与 FixAccept 识别件", () => {
   const html = aiAvatarHtml("idle", 64);
   assert.match(html, /class="ai-avatar ai-avatar--idle ai-avatar-mascot"/);
   assert.match(html, /--ai-avatar-size:64px/);
@@ -50,14 +50,14 @@ test("三层动效容器分离：指针跟随、生成扫视、眨眼各自一�
   assert.match(html, /class="ai-avatar-eyes"/);
   assert.match(html, /--ai-avatar-size:28px/);
   assert.match(html, /width="28" height="28"/);
-  assert.match(html, /role="img" aria-label="FCode"/);
+  assert.match(html, /role="img" aria-label="FixAccept"/);
 });
 
 test("生成中多一层扫视与呼吸环，其它状态没有", () => {
   const thinking = aiAvatarHtml("thinking", 28);
   assert.match(thinking, /is-thinking/);
   assert.match(thinking, /ai-avatar-ring/);
-  assert.match(thinking, /aria-label="FCode · 正在生成"/);
+  assert.match(thinking, /aria-label="FixAccept · 正在生成"/);
   assert.equal(aiAvatarHtml("ok", 28).includes("ai-avatar-ring"), false);
   assert.equal(aiAvatarHtml("bad", 28).includes("ai-avatar-ring"), false);
 });

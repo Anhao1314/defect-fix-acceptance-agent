@@ -1,9 +1,11 @@
 <div align="center">
-  <img src="viewer/brand/logo.svg" alt="FCode" width="72" />
+  <img src="viewer/brand/logo.svg" alt="FixAccept" width="72" />
 
-  # FCode
+  # FixAccept
 
-  ## Build your own work.
+  ## 缺陷修复验收 Agent 系统
+
+  ### 门控执行 · 独立验证 · 全链路证据链
 
   **让模型提议，让主机决定。**
 
@@ -11,13 +13,13 @@
 
   `MODEL PROPOSES · HOST VERIFIES · YOU DECIDE`
 
-  <img src="docs/showcase/work-home.png" alt="FCode Work 控制台" width="100%" />
+  <img src="docs/showcase/work-home.png" alt="FixAccept Work 控制台" width="100%" />
   <img src="docs/showcase/governance-team.png" alt="治理团队：角色、待办与运行频道" width="100%" />
 </div>
 
 ---
 
-FCode 把目标变成一段可检查的工作过程：模型负责理解与提议，Runtime 负责计划、权限、预算、执行、验证与恢复，人始终保留关键决定的控制权。
+FixAccept 把目标变成一段可检查的工作过程：模型负责理解与提议，Runtime 负责计划、权限、预算、执行、验证与恢复，人始终保留关键决定的控制权。
 
 Python 包名为 `flowagent`。金融研究是第一个示例域，运行内核本身不绑定行业。
 
@@ -25,9 +27,9 @@ Python 包名为 `flowagent`。金融研究是第一个示例域，运行内核�
 
 一个 Agent 说自己完成了，并不等于工作真的完成。
 
-在这个内核之上，FCode 构建了审计域 `flowaudit`——审计其他 agent 应用的 agent，见仓库首页与 [能力图谱](docs/capability-map.md)。
+在这个内核之上，FixAccept 构建了审计域 `flowaudit`——审计其他 agent 应用的 agent，见仓库首页与 [能力图谱](docs/capability-map.md)。
 
-FCode 更关心另一组问题：它读了哪些证据，调用了什么工具，为什么被允许执行，失败后能否恢复，结果能否由独立过程复算。可信不来自模型的自述，而来自可验证的运行记录。
+FixAccept 更关心另一组问题：它读了哪些证据，调用了什么工具，为什么被允许执行，失败后能否恢复，结果能否由独立过程复算。可信不来自模型的自述，而来自可验证的运行记录。
 
 ### 三条约束
 
@@ -45,7 +47,7 @@ FCode 更关心另一组问题：它读了哪些证据，调用了什么工具�
 
 ## 四个核心，一条责任链
 
-| 核心 | FCode 的实现 | 当前边界 |
+| 核心 | FixAccept 的实现 | 当前边界 |
 | --- | --- | --- |
 | **大脑 / Brain** | Provider 抽象；支持 mock、本地与 OpenAI 兼容模型；模型输出动作提议 | 模型能力不等于任务已被验证 |
 | **规划 / Planning** | 目标分解、todo、轮次循环、计划跳过与提前、失败停止 | 当前以单 Agent 的计划执行为主 |
@@ -65,13 +67,13 @@ The model proposes. The host gates, executes and verifies.
 
 Runtime 不只记录“做了什么”，还记录“为什么允许做”。独立 verifier 可以重算领域结果；验证不通过，运行就不能被伪装成成功。
 
-## 启动 FCode
+## 启动 FixAccept
 
 需要 **Python 3.11+**。离线演示零第三方依赖、零配置。
 
 ```bash
-git clone https://github.com/Anhao1314/FCode-FlowCredit.git
-cd FCode-FlowCredit/flowcredit
+git clone https://github.com/Anhao1314/defect-fix-acceptance-agent.git
+cd defect-fix-acceptance-agent/flowcredit
 python demo.py
 ```
 
@@ -197,7 +199,7 @@ PYTHONPATH=src python -m flowagent.benchmark --output work/runtime-benchmark/lat
 
 ## 诚实的边界
 
-- FCode 当前是治理较强的**单 Agent Runtime**，不是产品级多 Agent 集群。
+- FixAccept 当前是治理较强的**单 Agent Runtime**，不是产品级多 Agent 集群。
 - 本地工具与命令有应用层约束，但不构成操作系统级安全沙箱。
 - Web 审计只覆盖客户端快照：robots 与反自动化挑战可能阻断，服务端行为、鉴权绕过与动态利用不在覆盖内；`retire`、`gitleaks`、Playwright、`openssl` 都是可选外部依赖，缺失时如实降级。
 - 外部扫描器结果会合并进 bundle API，但审计库暂未渲染；`webcrack` 仍是实验性工具，不自动运行。
@@ -268,6 +270,6 @@ docs/          架构、设计、能力与评估文档
 
 **If it cannot be verified, it is not done.**
 
-FCode 是一个独立开源项目，不是 Moonshot AI 官方产品。
+FixAccept 是一个独立开源项目，不是 Moonshot AI 官方产品。
 
 </div>

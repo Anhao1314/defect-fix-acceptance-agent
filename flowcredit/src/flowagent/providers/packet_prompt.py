@@ -22,7 +22,7 @@ from .prompt import canonical
 POLICY_PROMPT_VERSION = "fcode.packet-prompt/v2"
 
 POLICY_SYSTEM_PROMPT = (
-    "你是 FCode 运行时的决策策略头。你只能从 candidates 里选择一个动作。"
+    "你是 FixAccept 运行时的决策策略头。你只能从 candidates 里选择一个动作。"
     "每次回复输出恰好一个 JSON 对象，不要输出任何其他文字：\n"
     '{"choice": "<candidate id>"}\n'
     "规则：\n"

@@ -21,6 +21,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _label(path: Path) -> str:
+    """A fetchable name for paths both inside ROOT and at the monorepo root."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        try:
+            return "../" + str(path.relative_to(ROOT.parent))
+        except ValueError:
+            return str(path)
 CURRENT_DOCS = [
     ROOT.parent / "README.md",
     ROOT / "README.md",
@@ -75,7 +86,7 @@ def check_links() -> list[str]:
         for target in _relative_links(path):
             resolved = (path.parent / target).resolve()
             if not resolved.exists():
-                errors.append(f"{path.relative_to(ROOT)}: missing link target {target}")
+                errors.append(f"{_label(path)}: missing link target {target}")
     return errors
 
 
@@ -85,7 +96,7 @@ def check_stale_claims() -> list[str]:
         text = path.read_text(encoding="utf-8")
         for marker in STALE:
             if marker in text:
-                errors.append(f"{path.relative_to(ROOT)}: stale claim {marker!r}")
+                errors.append(f"{_label(path)}: stale claim {marker!r}")
     return errors
 
 
@@ -95,7 +106,7 @@ def check_required_surface() -> list[str]:
         text = path.read_text(encoding="utf-8")
         for phrase in phrases:
             if phrase not in text:
-                errors.append(f"{path.relative_to(ROOT)}: missing current surface {phrase!r}")
+                errors.append(f"{_label(path)}: missing current surface {phrase!r}")
     rules = json.loads((ROOT / "audit-rules" / "index.json").read_text(encoding="utf-8"))
     if int(rules.get("version", 0)) < 7:
         errors.append("audit-rules/index.json: version must be >= 7 (REA + sidecar + OSV + runtime install + VIBE rules)")

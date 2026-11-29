@@ -53,7 +53,7 @@ test("诚实失败回放、+面板、需求确认、接流与账本", async ({ p
   await page.locator("#palette-input").press("Enter");
   await expect(page.locator("#app")).toHaveClass(/intake-mode/);
   const ta = page.locator("#composer-ta");
-  await ta.fill("调研 FCode 的审计规则并整理成 research.md");
+  await ta.fill("调研 FixAccept 的审计规则并整理成 research.md");
   await ta.press("Enter");
 
   const start = page.locator("[data-intake-start]");
@@ -82,14 +82,14 @@ test("诚实失败回放、+面板、需求确认、接流与账本", async ({ p
   //    终态语义已由回放路径确定性覆盖)
   const thread = page.locator("#thread");
   await expect(thread).toBeVisible({ timeout: 20_000 });
-  await expect(thread.locator('[data-thread-key="user:objective"]')).toContainText("调研 FCode 的审计规则");
+  await expect(thread.locator('[data-thread-key="user:objective"]')).toContainText("调研 FixAccept 的审计规则");
   await expect(thread.locator('[data-thread-item="status"]')).toBeVisible();
 
   // 5. 账本里出现这条运行(失败也是一条如实记录)
   // R1: 账本从对话命令卡进入
   await slashCommand(page, "/账本");
   await expect(page.locator("#main")).toHaveAttribute("data-view", "ledger");
-  await expect(page.locator("#main")).toContainText("调研 FCode 的审计规则");
+  await expect(page.locator("#main")).toContainText("调研 FixAccept 的审计规则");
 });
 
 test("Work direct：choices 确认后自动开跑，双击也只创建一次运行", async ({ page }) => {

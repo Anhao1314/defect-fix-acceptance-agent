@@ -1,6 +1,6 @@
 """REA evidence adapter for artifact targets.
 
-FCode's audit domain owns the verdict. REA is an *evidence source*: it
+FixAccept's audit domain owns the verdict. REA is an *evidence source*: it
 inspects shipped artifacts (Mach-O/ELF/PE, desktop bundles, JavaScript
 applications) and returns a content-addressed ``Evidence`` record. This
 package turns that record into bounded, allow-listed facts and keeps the

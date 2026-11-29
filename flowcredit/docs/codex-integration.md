@@ -6,21 +6,21 @@
 ## 结论
 
 Codex 是**开发者本地的编码代理**：沙箱 + 审批 + 执行策略 + 会话回放，优化的是
-“在仓库里把事做完”。FCode 是**金融级可审计运行时**：模型只提议，Host 门控、
+“在仓库里把事做完”。FixAccept 是**金融级可审计运行时**：模型只提议，Host 门控、
 预算、执行、复算，哈希链留证，优化的是“这个结论敢不敢签字”。
 
 两者最像的是工具/审批/会话协议；最不该混的是**失败语义**。Codex 在沙箱拒绝后
-会升级权限重试，FCode 的 `unknown` 永不自动重试。融合时必须保住 FCode 的
+会升级权限重试，FixAccept 的 `unknown` 永不自动重试。融合时必须保住 FixAccept 的
 四条不变量：执行权在 Host、状态进哈希链、成功由独立复算产生、未知不重试。
 
 推荐两条路线：
 
-1. **把 Codex 当受控执行器**（快）：FCode 把 `codex exec --json` 包成一个工具，
-   由 Host 授权、限时、限目录、独立校验 diff；Codex 的模型不参与 FCode 决策。
+1. **把 Codex 当受控执行器**（快）：FixAccept 把 `codex exec --json` 包成一个工具，
+   由 Host 授权、限时、限目录、独立校验 diff；Codex 的模型不参与 FixAccept 决策。
 2. **只借架构模式**（稳）：execpolicy 预门控、MCP 工具适配、AGENTS.md 哈希上下文、
-   apply_patch 校验、typed approval/event 协议；不改 FCode 的 runtime 信任模型。
+   apply_patch 校验、typed approval/event 协议；不改 FixAccept 的 runtime 信任模型。
 
-不建议移植 Rust runtime，也不建议让 Codex 的审批/沙箱逻辑替代 FCode 的 gate。
+不建议移植 Rust runtime，也不建议让 Codex 的审批/沙箱逻辑替代 FixAccept 的 gate。
 
 ## 一、Codex 的关键实现
 
@@ -38,7 +38,7 @@ app-server      JSON-RPC API；tui/exec 是客户端
 ```
 
 依赖方向是 hub-and-spoke：`core` 依赖协议/配置/工具/策略/沙箱；`tui`、`exec`、
-`app-server` 依赖 `core`，不反向。和 FCode 一样，域/界面不污染内核。
+`app-server` 依赖 `core`，不反向。和 FixAccept 一样，域/界面不污染内核。
 
 ### 信任顺序
 
@@ -89,35 +89,35 @@ execpolicy 在审批之前运行，`prompt` 会变成人工审批；审批通过
 
 ### 1. 沙箱拒绝后的升级重试
 
-Codex 会在 `SandboxErr::Denied` 后申请更大权限并重跑。对 FCode 这是危险的：
-命令可能已经部分执行，重试可能重复扣费/重复写入；FCode 的 `unknown` 语义明确
+Codex 会在 `SandboxErr::Denied` 后申请更大权限并重跑。对 FixAccept 这是危险的：
+命令可能已经部分执行，重试可能重复扣费/重复写入；FixAccept 的 `unknown` 语义明确
 “不重试，只对账”。**融合时：沙箱拒绝就是该次调用的终态，记 `denied`，不自动升级。**
 
 ### 2. 会话级审批缓存
 
 Codex 的 `ApprovedForSession` 按命令/路径复用审批，不绑定内容哈希、预算或过期时间。
-FCode 的 grant 每轮从 Host 重新读取，审批是一次性的。**不要引入“本次会话都允许”
+FixAccept 的 grant 每轮从 Host 重新读取，审批是一次性的。**不要引入“本次会话都允许”
 这种隐式授权；要复用就发签名、带范围、带过期时间的 grant。**
 
 ### 3. 模型 guardian 与 agent 可变规则
 
 Codex 的 guardian 是模型审批器，execpolicy 规则也能被审批追加并热加载。
-FCode 的权限、预算、规则必须由 Host 拥有、版本化、可审计；模型不能改规则，
+FixAccept 的权限、预算、规则必须由 Host 拥有、版本化、可审计；模型不能改规则，
 也不能当审批权威。**规则可以提示人，但不能替人签字。**
 
 ## 三、值得借的五件事
 
-| 借什么 | Codex 落点 | FCode 怎么用 | 风险 |
+| 借什么 | Codex 落点 | FixAccept 怎么用 | 风险 |
 | --- | --- | --- | --- |
 | execpolicy 预门控 | `execpolicy/src/parser.rs`、`core/src/exec_policy.rs` | 在 gate 前做确定性规则匹配；deny > ask > allow；规则集哈希进事件 | 低 |
 | MCP 工具适配 | `codex-rs/codex-mcp`、`core/src/mcp*` | ToolSpec 适配器；固定 server/version/schema hash；每次调用走 gate/budget/receipt | 中 |
 | AGENTS.md 上下文 | `core/src/agents_md.rs` | 只读项目说明，哈希进 binding；限字节；untrusted 项目跳过 | 低 |
 | apply_patch 校验 | `apply-patch/src/lib.rs`、`core/src/turn_diff_tracker.rs` | 先解析/校验路径，再审批；执行后读回哈希，独立算 diff | 中 |
-| typed approval/event | `protocol/src/protocol.rs`、`app-server-protocol` | 审批动作类型化；事件映射到 FCode 哈希链；UI 只读事件流 | 中 |
+| typed approval/event | `protocol/src/protocol.rs`、`app-server-protocol` | 审批动作类型化；事件映射到 FixAccept 哈希链；UI 只读事件流 | 中 |
 
 ### execpolicy 的最小落地
 
-FCode 不引入 Starlark 依赖也能先做一版确定性规则：
+FixAccept 不引入 Starlark 依赖也能先做一版确定性规则：
 
 ```json
 {
@@ -136,7 +136,7 @@ FCode 不引入 Starlark 依赖也能先做一版确定性规则：
 - 只做前缀 token 匹配，不做 shell 解析；输入必须是 argv 数组，不是字符串；
 - 决策聚合 `forbidden > prompt > allow`；
 - 规则集规范化后算 hash，写进 gate 事件；
-- `prompt` 映射到 FCode 现有行内审批，不新增“总是允许”；
+- `prompt` 映射到 FixAccept 现有行内审批，不新增“总是允许”；
 - `forbidden` 直接 `denied`，不执行、不重试。
 
 这层不依赖 Codex runtime，可以独立实现、独立测试，是最适合先做的融合点。
@@ -158,8 +158,8 @@ FCode 不引入 Starlark 依赖也能先做一版确定性规则：
 
 ### 适用场景
 
-FCode 需要一个“在仓库里改代码/跑测试”的工具，但不想把 Codex 的模型当成
-FCode 的决策者。Codex 只是工具，和 `read_document`、`calculate_margin` 同级。
+FixAccept 需要一个“在仓库里改代码/跑测试”的工具，但不想把 Codex 的模型当成
+FixAccept 的决策者。Codex 只是工具，和 `read_document`、`calculate_margin` 同级。
 
 ### 契约
 
@@ -202,12 +202,12 @@ Policy 选择 codex_delegate（候选里必须有它）
 
 关键点：
 
-- Codex 内部也有沙箱/审批；FCode **不能因此免除自己的 gate**。外层仍要有
+- Codex 内部也有沙箱/审批；FixAccept **不能因此免除自己的 gate**。外层仍要有
   workspace 隔离、超时、网络关闭、路径白名单；
 - `--ask-for-approval never` 只在这个一次性、人工批准的受限任务里使用；
   没有外层 grant 就不允许；
-- 不把 Codex 的 `turn.completed` 当成 FCode 的成功；FCode 只认独立读回和 diff 校验；
-- 超时/进程被杀 = unknown；按 FCode 规则进 `recovery_required`，不重跑；
+- 不把 Codex 的 `turn.completed` 当成 FixAccept 的成功；FixAccept 只认独立读回和 diff 校验；
+- 超时/进程被杀 = unknown；按 FixAccept 规则进 `recovery_required`，不重跑；
 - Codex 的模型调用是外部计费，Host 必须在发送前预留预算；本地模型不适用这条。
 
 ### 本机状态
@@ -233,7 +233,7 @@ Policy 选择 codex_delegate（候选里必须有它）
 
 - 固定 server 身份、版本、工具 schema hash，写进事件；
 - MCP 返回的 title/description/annotation 一律当**不可信文本**，不能作为授权依据；
-- 每次 `call_tool` 都走 FCode 的 gate/budget/receipt；
+- 每次 `call_tool` 都走 FixAccept 的 gate/budget/receipt；
 - 默认禁网；需要网络的工具单独审批，域名白名单；
 - 不缓存审批，不做“本会话都允许”；
 - 失败/超时按 unknown 处理，不自动重试。
@@ -249,7 +249,7 @@ Policy 选择 codex_delegate（候选里必须有它）
 - 无哈希的 rollout 作为事实源；
 - 通用 shell 逃生口绕过 Host gate。
 
-## 六、对 FCode 框架的位置
+## 六、对 FixAccept 框架的位置
 
 在 `framework.md` 的三平面里，Codex 属于 **Executive 的工具/执行后端**，不属于
 Policy 或 Voice：
@@ -264,7 +264,7 @@ Policy：只选候选，不知道 Codex 的存在
 Voice：只解释证据，不读 Codex 的原始输出
 ```
 
-这保证 Codex 再强，也不能绕过 FCode 的预算、审批、复算和哈希链。
+这保证 Codex 再强，也不能绕过 FixAccept 的预算、审批、复算和哈希链。
 
 ## 七、建议的下一步
 
@@ -274,4 +274,4 @@ Voice：只解释证据，不读 Codex 的原始输出
 3. **然后评估 MCP 适配**：先接一个只读数据源，固定版本/schema，跑满 gate/budget/receipt。
 4. **Codex 执行器作为 lab**：安装 Codex CLI 后，用只读/隔离 workspace 跑一个
    `codex_delegate` 原型；先只验证 diff 和超时语义，不接控制台默认路径。
-5. 任何一步都不把 Codex 的审批/沙箱当成 FCode 的最终权威。
+5. 任何一步都不把 Codex 的审批/沙箱当成 FixAccept 的最终权威。

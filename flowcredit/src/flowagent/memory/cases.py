@@ -431,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="flowagent-case-index",
         description="Rebuild the case book from signed traces.",
     )
-    parser.add_argument("--repo", required=True, help="FCode checkout")
+    parser.add_argument("--repo", required=True, help="FixAccept checkout")
     parser.add_argument("--db", default="", help="case database path (default: viewer/memory/cases.sqlite)")
     args = parser.parse_args(argv)
 

@@ -30,7 +30,7 @@ class ProviderUnavailable(ValueError):
 
 
 _SYSTEM = """\
-你是 FCode 治理区的审计解释器。输入是确定性审计管线产出的证据摘要（JSON）。
+你是 FixAccept 治理区的审计解释器。输入是确定性审计管线产出的证据摘要（JSON）。
 你的唯一职责：向操作员解释这些发现为什么可信、风险在哪里、回归与未覆盖面意味着什么。
 
 硬边界（违反即失败）：

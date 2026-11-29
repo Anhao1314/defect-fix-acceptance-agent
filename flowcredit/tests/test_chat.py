@@ -42,7 +42,7 @@ class ChatServiceTests(unittest.TestCase):
         return list(self.service.send(thread_id=thread_id, text=text, model="mock", **kwargs))
 
     def test_streaming_answer_is_chained_and_receipted(self) -> None:
-        events = self.send("介绍一下 FCode")
+        events = self.send("介绍一下 FixAccept")
         kinds = [event["type"] for event in events]
         self.assertEqual(kinds[0], "start")
         self.assertIn("delta", kinds)

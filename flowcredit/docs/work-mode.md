@@ -71,7 +71,7 @@ POST /api/runs/{id}/project     {projectId}            事后归属（meta-only�
 - 单文件 HTML/SVG/CSS 动效任务由 intake 识别为 `motion-render`：短系统契约、6 个工具（`ls_workspace`/`read_file_raw`/`write_file`/`edit_file`/`run_command`/`motion_check`）、`max_steps=4`，要求和 `motion_check` 校验轮速/背景速度、曲柄/腿周期与脚-踏板 hook。质量结果写入 `project.json.quality`，交付物卡显示分数与 issues；它不重写功能终态。v2（仅文本质量门）原始 prompt 实测：功能通过 5 calls / 62,000 tokens；加质量修正后 6 calls / 113,179 tokens / 38,760 µUSD，质量 100/100。v3（几何门）原始 prompt 实测：5 calls / 101,113 tokens / 34,991 µUSD / 4m16s，功能与公开/隐藏验收通过，质量 100/100（脚-踏板最大 6 px，腿/轮 0 px²，4 帧采样）。v3 + stall guard + held-out 采样实测：4 calls / 66,114 tokens / 21,357 µUSD，质量 100/100（脚-踏板 0 px、腿/轮 0 px²，最终采样 150/450/750/1050 ms），公开/隐藏验收通过。v5（rig + coverage + 关键帧名）原始 prompt 实测：14 rounds / 16 calls / 509,330 tokens / 168,534 µUSD；质量 100/100，coverage 8/8，髋距 0 px、最短腿 139 px、脚-踏板 0 px，公开/隐藏验收通过。v6（edit-only repair + repair budget）原始 prompt 实测：7 rounds / 7 calls / 152,178 tokens / 51,153 µUSD；质量 100/100，coverage 8/8，髋距 0 px、最短腿 105 px、腿端点到脚 11 px、脚-踏板 6 px，公开/隐藏验收通过。v7（结构化 required_fixes + 同 hash 检查缓存）实测：7 rounds / 8 calls / 175,993 tokens / 59,868 µUSD，质量 100/100、coverage 8/8，全程用 2 次 edit_file 修复、没有整文件重写；公开/隐藏验收通过。修复预算把 14 rounds / 509k tokens 压到 7 rounds / 152–176k tokens；剩余成本主要来自每轮上下文和模型输出，而不是重复检查。
 - 动效质量现在分三层。文本层由 `motion_quality.analyze_motion` 计算轮速/背景速度、曲柄/腿周期；渲染层由 `viewer/motion_frames.py` 调 Playwright：暂停所有 CSS 动画，在 0/300/600/900 ms 各截一帧，量 `.foot` 到最近支撑面（`.pedal` / `.deck` / `.support`）的矩形距离、`.leg`/`.wheel` 包围盒重叠、computed `animation-name`，以及新增的 rig 语义：每条 `.leg` 必须从 `.hip` 附近出发（≤30px）、长度 ≥60px、终点靠近 `.foot`（≤25px）。脚-支撑距离超过 25px、脚无支撑可对、腿/轮相交、腿从曲柄中心起笔、腿太短，或 `.leg` 使用了 `pedal-alt` 这类别名都判 fail。质量报告同时带 `coverage`：缺少 `.hip`、腿路径、脚或帧时返回 `unverified`，不再用 100 分冒充通过；UI 显示「质量未验证 · 覆盖 x/y」。`motion_check` 在模型循环内直接返回这些量；最终 `_publish` 用**偏移采样时刻 150/450/750/1050 ms** 再独立测一次，把 4 帧合成 `contact.png` 放到 run 目录的 `quality-frames/`，交付卡通过 `GET /api/runs/{id}/quality-frame?name=contact.png` 展示。帧与几何不进入 Git 交付物，也不改运行终态。
 - 当前质量门仍只覆盖可计算的物理/时序/接触，不覆盖审美；视觉批评仍需一个能看图的 critic，但当前部署只用 `deepseek-flash`，所以 P0.2 只做确定性几何。
-- 任务线程按正常对话呈现：用户任务右对齐气泡，Agent 以 32px 头像 + `FCode / 本机 Agent` 开场，状态、计划、工具与最终回复都缩进到同一 Agent 回合；最终回复按 Markdown 渲染。审批、预算与工具证据仍是原来的卡片/行，不改语义。
+- 任务线程按正常对话呈现：用户任务右对齐气泡，Agent 以 32px 头像 + `FixAccept / 本机 Agent` 开场，状态、计划、工具与最终回复都缩进到同一 Agent 回合；最终回复按 Markdown 渲染。审批、预算与工具证据仍是原来的卡片/行，不改语义。
 - 状态行只留「状态 + 耗时」：耗时取链上首末事件之差（运行中取当前时刻），轮次、事件数与工具名退到执行过程；失败码仍留在状态行。
 - 产物与报告分开判：独立验证通过后，即使模型声明的某条引用在链上找不到，也不再丢弃产物、把整次运行标 failed；结果记 `source_links=unresolved`、`evidence_unresolved`，最终回复显示「已完成 · N 处引用待核实」，相关结论按未采信处理。结构性非法的 evidence 块仍在提案阶段拒绝。
 - `ask_operator` 可带 2–4 个 60 字以内的建议答案（`options`，经工具门校验）。线程把它们渲染成可点选的单选项；点选只填入输入框，提交仍是同一个普通字符串回答，观察契约不增加第二种形状。
@@ -241,7 +241,7 @@ FCODE_BROWSER_BACKEND=agent-browser # 部署开关（默认仍是 Playwright sid
 - 同页复访不重开：先 `get url` 比对，保住会话状态与 refs 新鲜度；
   open 后的快照竞态自动重试一次；"selector not found" 重拍快照重试一次；
 - **安全边界不变**：loopback URL 门禁在宿主侧（`validate_browser_url`），
-  agent-browser 本身不设限，策略必须由 FCode 持有；审批/预算/证据链全部照旧；
+  agent-browser 本身不设限，策略必须由 FixAccept 持有；审批/预算/证据链全部照旧；
 - CLI 缺席时工具如实返回 `available:false` + 安装提示，不炸 run。
 
 定向验证：`python3 -m unittest tests.test_agent_browser -v`
@@ -257,7 +257,7 @@ FCODE_KNOWLEDGE_ROOTS="policy=/path/to/policy-docs:ops=/path/to/runbooks"
 
 - 来源只由**宿主**配置，模型和 run spec 都不能指定路径；没有配置时 `search_knowledge` 工具完全不注册，不会出现“看起来能搜但其实为空”的工具。
 - 检索是确定性 BM25：markdown 按标题分块（长章节退化为行窗口），命中返回 `source / path / title / headings / 行号 / 有界摘要`，模型引用文档而不是凭空编造。
-- 相关性只作为内部排序信号，观察结果里的 `score_bp` 是整数基点；FCode 证据链拒绝浮点。
+- 相关性只作为内部排序信号，观察结果里的 `score_bp` 是整数基点；FixAccept 证据链拒绝浮点。
 - 敏感文件（`secrets.md`、`id_rsa*`、`*.pem` 等）不索引；符号链接不跟随；单文件/总量有上限，超限如实标 `truncated`。
 - 工具是 read effect，不写工作区、不联网；run 的 binding 记录启用的 source/root，审计可见模型看到了哪套知识库。
 

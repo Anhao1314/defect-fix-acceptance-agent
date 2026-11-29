@@ -1175,7 +1175,7 @@ function statusItemHtml(item) {
   return `<article class="th-item th-status ${esc(item.state)}" data-thread-key="status" data-thread-item="status" aria-live="polite">
     <div class="th-avatar-col">${aiAvatarHtml(avatarState, 32)}</div>
     <div class="th-status-main">
-      <div class="th-agent-head"><span class="th-agent-name">FCode</span><span class="th-agent-tag">本机 Agent</span></div>
+      <div class="th-agent-head"><span class="th-agent-name">FixAccept</span><span class="th-agent-tag">本机 Agent</span></div>
       <div class="th-status-line">
         <span class="th-status-dot" aria-hidden="true"></span>
         <span class="th-status-label">${esc(item.label)}</span>

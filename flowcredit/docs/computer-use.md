@@ -67,7 +67,7 @@ host session (scope + deadline + counters, 模型不可扩大或续期)
 
 ## 桌面执行（macOS）
 
-`viewer/computer_sidecar.py` 是可选 pyobjc sidecar；依赖缺失时 `available:false`，不会让 run 白死。pyobjc 必须装在**运行 FCode 的同一个解释器**里（sidecar 用 `sys.executable` 启动）：
+`viewer/computer_sidecar.py` 是可选 pyobjc sidecar；依赖缺失时 `available:false`，不会让 run 白死。pyobjc 必须装在**运行 FixAccept 的同一个解释器**里（sidecar 用 `sys.executable` 启动）：
 
 ```bash
 python3.12 -m pip install -r requirements-computer.txt

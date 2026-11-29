@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bare-API transport diagnosis for the DeepSeek large-output disconnect.
 
-This bypasses the FCode harness on purpose: one HTTP layer (``http.client``),
+This bypasses the FixAccept harness on purpose: one HTTP layer (``http.client``),
 the same endpoint/key resolution the console uses, and no retry anywhere. It
 answers exactly one question — where does the wire break when a single
 completion gets large?

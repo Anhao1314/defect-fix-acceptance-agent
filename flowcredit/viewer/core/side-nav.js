@@ -1,7 +1,7 @@
 /* 统一侧栏的纯渲染层。
 
    历史：桌面版 Kimi 有两套 sidebar（Work 的 AppSidebar / 网页版对话侧栏），
-   FCode 一度照抄成 pane-work + pane-chat 双面板。2026-11-02 工作模式收敛
+   FixAccept 一度照抄成 pane-work + pane-chat 双面板。2026-11-02 工作模式收敛
    退役（uiMode 恒为 chat），pane-work 成了不可达的幽灵 DOM；2026-11 适配
    重建把两套名单合并为单一结构：
 
@@ -58,7 +58,7 @@ export function zoneSwitchHtml(activeKey) {
 }
 
 /* 行状态点：Kimi 的任务行左侧是状态点（running 转动 / 完成 / 失败）。
-   FCode 保留同一位置与语义，颜色走治理事实（PASS/DENIED/UNKNOWN）。 */
+   FixAccept 保留同一位置与语义，颜色走治理事实（PASS/DENIED/UNKNOWN）。 */
 export function statusDotHtml(cls) {
   return '<span class="smark ' + esc(cls) + '" aria-hidden="true"></span>';
 }

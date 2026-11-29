@@ -1,4 +1,4 @@
-# FCode 治理制度（操作员维护）
+# FixAccept 治理制度（操作员维护）
 
 > 本文件在每轮治理对话与派活上下文中加载；只写模型推不出来的约束。
 > 层级：`~/.fcode/GOVERNANCE.md` → 本文件 → `GOVERNANCE.local.md`（近者后读）。

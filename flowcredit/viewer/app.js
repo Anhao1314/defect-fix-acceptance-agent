@@ -189,7 +189,7 @@ function updateStatusline() {
   }
   const trace = shownTrace();
   if (!trace) {
-    setStatusline("<b>FCode</b>", "⌘K 命令 · ⌘N 新建对话 · ⌘. 停止 · ↑↓ 历史");
+    setStatusline("<b>FixAccept</b>", "⌘K 命令 · ⌘N 新建对话 · ⌘. 停止 · ↑↓ 历史");
     return;
   }
   const budget = lastBudget(trace);
@@ -508,7 +508,7 @@ function paintGovChrome(gov) {
     plusBtn.title = "添加内容";
   }
   if (ta && ta.dataset.govPlaceholder === "1") {
-    ta.placeholder = ta.dataset.prevPlaceholder || "给 FCode 发消息…";
+    ta.placeholder = ta.dataset.prevPlaceholder || "给 FixAccept 发消息…";
     delete ta.dataset.govPlaceholder;
     delete ta.dataset.prevPlaceholder;
   }
@@ -1143,7 +1143,7 @@ async function loadProjectWorkspace(trace) {
 
 function renderHead(trace, title) {
   const task = trace.task || {};
-  const heading = title || task.id || "FCode";
+  const heading = title || task.id || "FixAccept";
   document.getElementById("tb-title").textContent = heading;
   const bridge = desktopBridge();
   if (bridge && bridge.set_title) bridge.set_title(heading);
@@ -1311,7 +1311,7 @@ async function render(trace, title) {
   const started = (trace.events && trace.events[0] && trace.events[0].at)
     ? String(trace.events[0].at).replace("T", " ").slice(0, 19) : "";
   const events = (trace.events || []).length;
-  const note = `FCode · ${rounds.length} 轮 · ${events} 个事件 · ${check.ok ? "全链验证通过" : "链验证失败"}${started ? " · " + started + "Z" : ""}`;
+  const note = `FixAccept · ${rounds.length} 轮 · ${events} 个事件 · ${check.ok ? "全链验证通过" : "链验证失败"}${started ? " · " + started + "Z" : ""}`;
 
   const body = isProjectTrace(trace) ? projectRunHtml(trace)
     : `${threadMountHtml()}`;
@@ -1603,7 +1603,7 @@ function setComposerRunning(running) {
     // 占位语——运行结束后用户面对的是对话，不是模板说明书。
     ta.placeholder = attach.project.projectId
       ? `在「${attach.project.name || "项目"}」中继续要做什么？`
-      : "给 FCode 发消息…";
+      : "给 FixAccept 发消息…";
   }
   const s = activeSession();
   const status = s && s.trace && s.trace.terminal && s.trace.terminal.status;
@@ -2744,7 +2744,7 @@ async function copyDiagnostics() {
   const active = s && s.running ? s : null;
   const check = store.check;
   const lines = [
-    "FCode · 运行诊断",
+    "FixAccept · 运行诊断",
     `run: ${(run && run.id) || (active && active.id) || store.key || "（未选择运行）"}`,
     `template: ${(run && run.template) || (task.binding || {}).scenario || (active && active.template) || "—"}`,
     `objective: ${task.objective || (run && run.objective) || (active && active.objective) || "—"}`,
@@ -3016,7 +3016,7 @@ function govActive() {
 }
 
 /* 治理台是命令控制台，不冒充聊天：操作员命令用提示符回显，响应以
-   FCode 终端标记开头。作业状态、结果与操作仍由原有事实卡负责。 */
+   FixAccept 终端标记开头。作业状态、结果与操作仍由原有事实卡负责。 */
 function govUserEntryHtml(text) {
   return `<div class="gov-entry user"><span class="gov-command-prompt" aria-hidden="true">›</span><span class="gov-echo">${esc(text)}</span></div>`;
 }
@@ -6442,7 +6442,7 @@ function bindShell() {
     toggleSettingsPage();
   });
   document.getElementById("foot-github").addEventListener("click", () => {
-    window.open("https://github.com/Anhao1314/FCode", "_blank", "noopener");
+    window.open("https://github.com/Anhao1314/FixAccept", "_blank", "noopener");
     footMenu.hidden = true;
   });
   document.getElementById("rail-toggle").addEventListener("click", () => {

@@ -2,7 +2,7 @@
 """Blind voice judge backed by the local Claude CLI.
 
 This is a development tool, not a runtime dependency. It sends synthetic/demo
-cases to Claude for scoring against the FCode voice rubric; it never feeds
+cases to Claude for scoring against the FixAccept voice rubric; it never feeds
 Claude's prose into the SFT corpus. The goal is to calibrate our own prompt,
 golden examples and adapter, not to imitate a product identity.
 
@@ -31,7 +31,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SYSTEM = """你是 FCode 的盲评评审，不是写手。
+SYSTEM = """你是 FixAccept 的盲评评审，不是写手。
 只评估给定的候选文本，不补写事实、不猜测缺失证据。
 按下面的标准打分，只输出符合 schema 的 JSON：
 1. 结论先行：第一句回答用户的问题；
@@ -72,7 +72,7 @@ def judge(case: dict[str, Any], *, model: str = "", timeout: float = 120.0) -> d
     if not claude:
         raise RuntimeError("claude CLI not found on PATH")
     prompt = (
-        "评审下面这条 FCode 候选文本。surface 表示使用场景。\n"
+        "评审下面这条 FixAccept 候选文本。surface 表示使用场景。\n"
         + json.dumps(case, ensure_ascii=False)
     )
     cmd = [

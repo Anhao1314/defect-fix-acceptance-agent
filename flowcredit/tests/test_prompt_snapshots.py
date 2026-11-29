@@ -26,29 +26,29 @@ EXPECTED = {
         "ec0ba6d412b34fbb60682a0bd07bb8d4d233e3b0b728863a1f1cdc5b69693408",
     ),
     "general": (
-        "fcode.prompt/general-v12", 3807,
-        "71c966f34b2ff4e29a545e60ff4110166dd2ddb3600987fb1ec570854e97f24e",
+        "fcode.prompt/general-v13", 3811,
+        "df04bf21e8a4684b3fc2ae6b813d97d0505988f5b4e3163aa9a5e43ce700f0dc",
     ),
     "general-fast": (
-        "fcode.prompt/general-fast-v5", 4453,
-        "25b944d225e049ee290a76e288879729b691b72c86288cf8e2924a3e1af7f70b",
+        "fcode.prompt/general-fast-v6", 4457,
+        "aed5194938094582ec70e8fe277d58b320d6757c9ee690730946844c33750a33",
     ),
     "general-fast-native": (
-        "fcode.prompt/general-fast-native-v5", 4511,
-        "26eb1eed77a2f7081747751b5729a39506341c03bc046059417fb06360b2ead9",
+        "fcode.prompt/general-fast-native-v6", 4515,
+        "99c99dae74cd5563689a2600ecec5f666137f8ab0331231c97624afe8a32d545",
     ),
     "motion-render": (
-        "fcode.prompt/motion-render-v12", 3287,
-        "2af7f3f639d8977bca6f072a5ee8a6cb85d658107193f705390d441fe723ae23",
+        "fcode.prompt/motion-render-v13", 3291,
+        "21794b3360f47fa5e3ce163b87595e1ee6edfa82510cd5b854a85fa4f1dec98a",
     ),
     "capability-motion": (
-        "fcode.prompt/capability-motion-v5", 2647,
-        "7762372f56ee7ade397dbdfad2f7b4b3765cd39bbfde091271d57d69f7115dd7",
+        "fcode.prompt/capability-motion-v6", 2651,
+        "192a68431f2388bd59c42a499ef0ccbcdb01cf584e6aaf0e2ed788ca36a81ee5",
     ),
 }
 
-CHAT_SHA256 = "570ee165c5822832bd83265f481916af6d9204945d71b7d3b62e11024cbca8af"
-CHAT_BYTES = 1400
+CHAT_SHA256 = "2aaa4a5edc0f8d3e5f9b3778a245332618bdcb330d1da491837fa2fd4bb74d3b"
+CHAT_BYTES = 1404
 
 
 class PromptSnapshotTests(unittest.TestCase):

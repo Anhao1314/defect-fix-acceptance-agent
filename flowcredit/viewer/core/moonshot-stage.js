@@ -1,4 +1,4 @@
-/* A quiet, task-first opening scene. The stage identifies FCode;
+/* A quiet, task-first opening scene. The stage identifies FixAccept;
    the composer and the operator's next action remain primary. */
 import { esc } from "./format.js";
 import { aiAvatarHtml } from "./ai-avatar.js";
@@ -28,7 +28,7 @@ export function moonshotStageHtml(note, options = {}) {
   return `<section class="stage-empty moonshot-stage${chat ? " is-chat" : ""}" aria-label="${chat ? "开始对话" : "开始任务"}">
     <div class="moonshot-stage-copy">
       <div class="stage-mascot">${aiAvatarHtml("idle", 84)}</div>
-      <div class="moonshot-kicker"><span class="moonshot-pixel" aria-hidden="true"></span><span>FCODE</span><span class="stage-badge">${mode}</span></div>
+      <div class="moonshot-kicker"><span class="moonshot-pixel" aria-hidden="true"></span><span>FIXACCEPT</span><span class="stage-badge">${mode}</span></div>
       <div class="stage-mark moonshot-title" aria-label="${title.join(" ")}">
         <span class="moonshot-title-line">${title[0]}</span>
         <span class="moonshot-title-line">${title[1]}<i class="moonshot-cursor" aria-hidden="true"></i></span>

@@ -1,6 +1,6 @@
 # Chat：可流式回答的对话面
 
-FCode 现在有两种模型交互，边界是刻意画清的：
+FixAccept 现在有两种模型交互，边界是刻意画清的：
 
 | | 对话（Chat） | 委托运行（Delegation） |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ OpenAI 兼容 SSE；Kimi 使用 `max_completion_tokens`，不发送 `temperature
 
 规则：
 
-- 配置保存在用户配置目录的 `chat-config.json`（macOS: `~/Library/Application Support/FCode/`，
+- 配置保存在用户配置目录的 `chat-config.json`（macOS: `~/Library/Application Support/FixAccept/`，
   可用 `FCODE_CONFIG_DIR` 覆盖；**不在 viewer 静态根下**），权限 0600，
   **不进仓库、不进事件链、不出现在任何 API 响应里**（GET 只返回
   `api_key_set` 与 `sk-…后四位`）；

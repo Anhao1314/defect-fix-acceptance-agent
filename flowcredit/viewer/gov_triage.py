@@ -37,7 +37,7 @@ class ProviderUnavailable(ValueError):
 
 
 _SYSTEM = """\
-你是 FCode 审计员的跟进 triage 提议器。输入是一次已完成的确定性审计的有界事实（JSON）。
+你是 FixAccept 审计员的跟进 triage 提议器。输入是一次已完成的确定性审计的有界事实（JSON）。
 你的唯一职责：给出跟进优先级与续跑建议，帮助操作员决定接下来先看什么。
 
 硬边界（违反即失败）：

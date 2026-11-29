@@ -1,4 +1,4 @@
-# FCode-FlowCredit 仓库架构梳理
+# defect-fix-acceptance-agent 仓库架构梳理
 
 > 基线：`main` 分支（PR #4 合入后，2026-11-03），Apache-2.0。
 > 文中所有行数、测试数、依赖边均为本地实测，不是照抄 README。

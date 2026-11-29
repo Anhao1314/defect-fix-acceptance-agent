@@ -93,12 +93,12 @@ test("子代理角色符号:三种职责、状态与身份转义", () => {
   assert.match(escaped, /&lt;img&gt;/);
 });
 
-test("治理首页角色编组:FCode 主伙伴与三种子代理都不伪造运行态", () => {
+test("治理首页角色编组:FixAccept 主伙伴与三种子代理都不伪造运行态", () => {
   const html = govHomeCrewHtml();
   const crew = html.slice(html.indexOf('<div class="gov-home-crew"'));
   assert.match(html, /class="gov-home-companion"/);
   assert.match(html, /ai-avatar-mascot/);
-  assert.match(html, /class="gov-home-companion-label">FCODE/);
+  assert.match(html, /class="gov-home-companion-label">FIXACCEPT/);
   assert.equal((crew.match(/class="gov-home-agent"/g) || []).length, 3);
   assert.equal((crew.match(/data-ai-state="idle"/g) || []).length, 3);
   for (const role of ["auditor", "verifier", "analyst"]) {

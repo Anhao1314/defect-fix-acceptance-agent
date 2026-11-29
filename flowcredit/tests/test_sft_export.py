@@ -177,6 +177,7 @@ class FidelityTests(unittest.TestCase):
             trace, _, _ = run_episode("full", Path(tmp))
             samples = reconstruct_trace(trace, source_id="full")
             records, stats = samples_to_sharegpt(samples)
+            # 冻结 SFT 数据保真：品牌字样保持采集时原貌。
             self.assertGreater(records[0]["conversations"][0]["value"].find("FCode"), 0)
             for record in records:
                 turns = record["conversations"]

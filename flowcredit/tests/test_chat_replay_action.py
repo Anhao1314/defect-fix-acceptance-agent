@@ -62,7 +62,7 @@ class ReplayActionProjectionTests(unittest.TestCase):
         self.service._append(task, "chat_assistant", detail)
 
     def test_plain_answer_has_no_action_field(self) -> None:
-        events = self.send("介绍一下 FCode")
+        events = self.send("介绍一下 FixAccept")
         thread_id = events[0]["thread_id"]
         thread = self.service.get_thread(thread_id)
         assistant = thread["messages"][-1]

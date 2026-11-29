@@ -1,4 +1,4 @@
-/* ============================================================ FCode console — tokens + 布局层（样式栈第一加载）
+/* ============================================================ FixAccept console — tokens + 布局层（样式栈第一加载）
    加载顺序见 index.html <head>：app.css → design.css → desktop.css →
    chat.css → thread.css → codex.css。codex.css 是最终统一呈现层。
    app.css 承担三件事：

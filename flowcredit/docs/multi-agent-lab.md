@@ -6,7 +6,7 @@
 
 ## 1. 为什么做
 
-FCode 的单 Agent 运行时已经能证明：模型只提议，Host 门控/预算/执行/复算，事件进
+FixAccept 的单 Agent 运行时已经能证明：模型只提议，Host 门控/预算/执行/复算，事件进
 哈希链。多 Agent 的问题不是“再加几个 prompt”，而是：
 
 - 角色之间如何 handoff，且不能靠自由文本扩权；
@@ -227,5 +227,5 @@ uv pip install --python .venv-langgraph/bin/python -r labs/langgraph_swarm/requi
 handoff 链完整。4 个 lab 测试全过；主仓库的 stdlib gate 在 LangGraph 缺失时跳过它们。
 
 边界：这是一个**可暂停/恢复的图编排试点**，不是 LLM 自主协作，也不是生产多 Agent
-替换。下一步才是把 handoff/approval 事件接进 FCode 的回执链，并比较 LangGraph 与
+替换。下一步才是把 handoff/approval 事件接进 FixAccept 的回执链，并比较 LangGraph 与
 Microsoft Agent Framework 的审批语义。

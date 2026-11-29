@@ -38,7 +38,7 @@ from gov_policy import load_policy  # noqa: E402
 __all__ = ["GovChatService", "GOV_CHAT_SYSTEM_PROMPT"]
 
 GOV_CHAT_SYSTEM_PROMPT = """\
-你是 FCode 治理区的团队助手。用中文对话，清楚、简洁、直接。
+你是 FixAccept 治理区的团队助手。用中文对话，清楚、简洁、直接。
 
 你可以：
 - 和操作员讨论治理状态、解释已有审计结果、追问不清楚的意图；

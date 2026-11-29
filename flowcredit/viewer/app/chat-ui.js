@@ -299,7 +299,7 @@ export function createChatUI(deps) {
       syncActiveStream();
       paintChatChrome(true);
       const ta = document.getElementById("composer-ta");
-      if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FCode 发消息…"; }
+      if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FixAccept 发消息…"; }
       paintSendState();
     } else newChat();
   }
@@ -340,12 +340,12 @@ export function createChatUI(deps) {
     openChatSeq += 1;
     leaveChat();
     resetForChat();
-    d.renderMain(d.stageEmptyHtml("向 FCode 提问，或让 FCode 帮你整理思路", { chat: true }), { mode: "empty" });
+    d.renderMain(d.stageEmptyHtml("向 FixAccept 提问，或让 FixAccept 帮你整理思路", { chat: true }), { mode: "empty" });
     paintChatChrome(true);
-    document.getElementById("tb-title").textContent = "FCode";
+    document.getElementById("tb-title").textContent = "FixAccept";
     document.getElementById("tb-chips").innerHTML = "";
     const ta = document.getElementById("composer-ta");
-    if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FCode 发消息…"; ta.focus(); }
+    if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FixAccept 发消息…"; ta.focus(); }
     renderChatAttachChips();
     paintSendState();
     d.paintCtxRing?.();
@@ -372,7 +372,7 @@ export function createChatUI(deps) {
       syncActiveStream();
       d.renderNav();
       const ta = document.getElementById("composer-ta");
-      if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FCode 发消息…"; ta.focus(); }
+      if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FixAccept 发消息…"; ta.focus(); }
       paintSendState();
       d.paintCtxRing?.();
       return;
@@ -399,7 +399,7 @@ export function createChatUI(deps) {
     renderChat({ forceBottom: true });
     d.renderNav();
     const ta = document.getElementById("composer-ta");
-    if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FCode 发消息…"; ta.focus(); }
+    if (ta) { ta.value = ""; d.autosize(ta); ta.placeholder = "给 FixAccept 发消息…"; ta.focus(); }
     paintSendState();
     d.paintCtxRing?.();
   }
@@ -409,7 +409,7 @@ export function createChatUI(deps) {
     if (!chat.active) return;
     const thread = chat.current;
     if (!thread || !(thread.messages || []).length) {
-      d.renderMain(`<div class="chat-empty">${d.aiAvatarHtml("idle", 64)}<div class="chat-empty-mark">FCode</div><p>开始一段对话。对话只回答，不执行工具；需要读写文件或运行命令时，用「委托运行」。</p></div>`, { mode: "chat" });
+      d.renderMain(`<div class="chat-empty">${d.aiAvatarHtml("idle", 64)}<div class="chat-empty-mark">FixAccept</div><p>开始一段对话。对话只回答，不执行工具；需要读写文件或运行命令时，用「委托运行」。</p></div>`, { mode: "chat" });
       return;
     }
     const stick = forceBottom || d.nearMainBottom();

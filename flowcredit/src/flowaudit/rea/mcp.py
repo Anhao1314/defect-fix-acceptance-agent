@@ -1,11 +1,11 @@
 """A flat-schema MCP wrapper around the REA reader.
 
-FCode's MCP bridge deliberately refuses input schemas it cannot validate:
+FixAccept's MCP bridge deliberately refuses input schemas it cannot validate:
 nested objects, unions and arrays of objects are rejected rather than
 faked. REA's native tool schemas use those shapes, so most of its catalog
 cannot be imported directly.
 
-This wrapper exposes the four artifact reads FCode actually needs with a
+This wrapper exposes the four artifact reads FixAccept actually needs with a
 single ``path`` string each. It is still a real MCP server (line-delimited
 JSON-RPC 2.0 over stdio), so the host's existing bridge, timeout and
 approval path apply unchanged. The wrapper never executes the target.
@@ -34,7 +34,7 @@ from .macho import analyze_library_validation
 __all__ = ["TOOLS", "handle_call", "main", "serve"]
 
 _PROTOCOL_VERSION = "2024-11-05"
-_DESCRIPTION = "REA artifact reader wrapper for FCode; read-only target inspection."
+_DESCRIPTION = "REA artifact reader wrapper for FixAccept; read-only target inspection."
 
 TOOLS: tuple[dict[str, Any], ...] = (
     {

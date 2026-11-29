@@ -1,6 +1,6 @@
 """The demo target is the 30-second showcase: audit MiniAgent end to end.
 
-The same rules that audit FCode itself must generalize to a third-party
+The same rules that audit FixAccept itself must generalize to a third-party
 codebase (the demo target ships no rules of its own), the scenarios bind
 to MiniAgent's own seams, and the bundle must re-verify.
 """

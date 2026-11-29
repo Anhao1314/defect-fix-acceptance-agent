@@ -5,6 +5,8 @@
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-D97757.svg)](LICENSE)
   ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)
 
+  **FixAccept — 缺陷修复验收 Agent 系统**
+
   **让模型提议，让主机决定。**
 
   [Work](#work对话与执行各就其位) · [责任链](#一条可检查的责任链) · [治理与审计](#治理与审计共享同一套证据语义) · [快速开始](#快速开始) · [文档](#继续深入)
@@ -104,6 +106,8 @@ python3 audit.py audit fixtures/demo-target
 python3 audit.py audit /Applications/EvoX.app \
   --adapter rea --declared-features "microphone"
 ```
+
+REA 制品审计走 `python3 audit.py --adapter rea <artifact>`；审计台在控制台里通过 `#/audit` 直接打开发现账本与签名链。
 
 方法、证据模型与覆盖范围见 [审计方法论](flowcredit/docs/audit-methodology.md)、[REA 证据融合](flowcredit/docs/integration-rea.md) 和 [能力图谱](flowcredit/docs/capability-map.md)。
 

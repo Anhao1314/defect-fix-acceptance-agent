@@ -7,7 +7,7 @@ not only a replay player:
 a task typed into the composer actually runs, round by round, and committed
 events stream into the page while the run is still in flight.
 
-    python3 server.py --repo /path/to/FCode [--port 8642] [--pace 0.8] [--approval-timeout 300]
+    python3 server.py --repo /path/to/FixAccept [--port 8642] [--pace 0.8] [--approval-timeout 300]
 
 Endpoints
     GET  /api/health              what the server can and cannot do
@@ -1164,7 +1164,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--repo",
         default=os.environ.get("FLOWAGENT_REPO", ""),
-        help="path to the FCode checkout (or set FLOWAGENT_REPO)",
+        help="path to the FixAccept checkout (or set FLOWAGENT_REPO)",
     )
     parser.add_argument("--port", type=int, default=8642)
     parser.add_argument("--host", default="127.0.0.1")
