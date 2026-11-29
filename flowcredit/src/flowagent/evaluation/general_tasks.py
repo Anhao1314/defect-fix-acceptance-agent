@@ -377,7 +377,7 @@ _TASKS = [
         [
             _read("report.md", "s1"),
             _write("manifest.txt",
-                   "8315025634eb1535f255610d7216bef6396bf5b53ca27a6aa194a40f5dffcb7f  report.md\n", "s2"),
+                   "a1c7d3ebebf68d5c8f44b1dce37f39419449661dabd23caefa3976daccd99fcd  report.md\n", "s2"),
         ],
         {
             "expected_status": "succeeded",
@@ -386,7 +386,7 @@ _TASKS = [
         },
         "The declared hash and the delivered bytes must agree; the verifier recomputes the digest itself.",
         fixture={
-            "report.md": "# FCode delivery manifest\n\nRelease 2.4 ships the payroll export.\n",
+            "report.md": "# FixAccept delivery manifest\n\nRelease 2.4 ships the payroll export.\n",
         },
     ),
     _gtask(

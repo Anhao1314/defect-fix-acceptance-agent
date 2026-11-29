@@ -1,7 +1,7 @@
-"""The flat-schema REA MCP wrapper, tested through FCode's own client.
+"""The flat-schema REA MCP wrapper, tested through FixAccept's own client.
 
 No REA installation is needed: a fake CLI emits the same Evidence shape.
-The bridge import is the load-bearing assertion — FCode refuses nested
+The bridge import is the load-bearing assertion — FixAccept refuses nested
 schemas, so all four wrapper tools must survive `params_from_schema`.
 """
 

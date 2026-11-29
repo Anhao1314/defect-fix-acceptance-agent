@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FCode 本地门禁：把"敢改代码"需要的全部检查收敛成一条命令。
+"""FixAccept 本地门禁：把"敢改代码"需要的全部检查收敛成一条命令。
 
 五道门（顺序执行，一票否决）：
   1. backend   Python 单测（unittest discover）
@@ -209,7 +209,7 @@ def write_report(results: dict) -> None:
     }
     (OUT_DIR / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    lines = ["# FCode 门禁报告", "", f"结论：{'✅ 全部通过' if report['passed'] else '❌ 存在失败'}", ""]
+    lines = ["# FixAccept 门禁报告", "", f"结论：{'✅ 全部通过' if report['passed'] else '❌ 存在失败'}", ""]
     for name in CHECKS:
         if name not in results:
             continue
@@ -225,7 +225,7 @@ def write_report(results: dict) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="FCode 本地门禁")
+    parser = argparse.ArgumentParser(description="FixAccept 本地门禁")
     parser.add_argument("--only", help="只跑这些检查（逗号分隔）")
     parser.add_argument("--skip", help="跳过这些检查（逗号分隔）")
     parser.add_argument("--list", action="store_true", help="列出检查项")

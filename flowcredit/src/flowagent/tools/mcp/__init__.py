@@ -1,6 +1,6 @@
 """The MCP bridge: the official import channel for external tools.
 
-FCode does not grow every capability itself; it governs whatever is attached.
+FixAccept does not grow every capability itself; it governs whatever is attached.
 An MCP server's tools enter the *same closed registry* as native ones — same
 gate, same budget, same receipts, same unknown discipline — under names the
 host can audit (``mcp__{server}__{tool}``). Two authorities stay with the

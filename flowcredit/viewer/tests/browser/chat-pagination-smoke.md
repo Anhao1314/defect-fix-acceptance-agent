@@ -24,7 +24,7 @@ python3 tests/browser/pagination_proxy.py
 - `DELETE /api/chat/threads/vol-*`：从受控列表移除；
 - `GET /__control?delay_ms=3000&once=1`：延迟下一次线程列表响应，用于制造在途看似旧响应。
 
-其余请求（含 `/api/chat/send`）都流式转发到真实本地 FCode 服务。浏览器
+其余请求（含 `/api/chat/send`）都流式转发到真实本地 FixAccept 服务。浏览器
 `localStorage` 固定 `fa.chatModel = {"key":"mock","touched":true}`，
 因此对话回答来自离线 mock（页面显示“离线 Mock 回复 … 0 µUSD”）。
 

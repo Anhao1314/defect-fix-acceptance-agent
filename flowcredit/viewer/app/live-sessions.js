@@ -167,7 +167,7 @@ export function createLiveSessions(deps) {
       d.refreshRuns({ force: true });
       if (d.activeSession() !== s) {
         d.renderTabs();
-        d.notify("FCode · 运行失败", s.lastError.slice(0, 120));
+        d.notify("FixAccept · 运行失败", s.lastError.slice(0, 120));
         return;
       }
       if (s.trace) {
@@ -183,7 +183,7 @@ export function createLiveSessions(deps) {
         );
       }
       d.setComposerRunning(false);
-      d.notify("FCode · 运行失败", s.lastError.slice(0, 120));
+      d.notify("FixAccept · 运行失败", s.lastError.slice(0, 120));
     });
   }
 
@@ -236,7 +236,7 @@ export function createLiveSessions(deps) {
     if (d.activeSession() !== s) {
       d.renderTabs();
       d.notify(
-        status === "succeeded" ? "FCode · 运行完成" : `FCode · 运行结束（${status}）`,
+        status === "succeeded" ? "FixAccept · 运行完成" : `FixAccept · 运行结束（${status}）`,
         `${tabTitle(s)} · 后台完成`
       );
       return;
@@ -259,7 +259,7 @@ export function createLiveSessions(deps) {
       });
       const rounds = (trace.rounds || []).length;
       d.notify(
-        status === "succeeded" ? "FCode · 运行完成" : `FCode · 运行结束（${status}）`,
+        status === "succeeded" ? "FixAccept · 运行完成" : `FixAccept · 运行结束（${status}）`,
         `${d.shortObjective(s.objective || "")} · ${rounds} 轮`
       );
     }

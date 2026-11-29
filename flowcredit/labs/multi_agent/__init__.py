@@ -1,1 +1,1 @@
-"""FCode multi-agent lab (experiment, not runtime)."""
+"""FixAccept multi-agent lab (experiment, not runtime)."""

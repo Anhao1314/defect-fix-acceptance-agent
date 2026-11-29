@@ -1,4 +1,4 @@
-# FCode Multi-Agent Lab
+# FixAccept Multi-Agent Lab
 
 这是一个**确定性角色编排实验**，不是生产级多 Agent，也不是多个 LLM 自主协作。
 Planner / Reviewer 是规则实现，Executor 复用现有 `Loop` + `MockProvider`；每个角色
@@ -68,7 +68,7 @@ python3.12 -m unittest discover -s tests -v
 - **T4/T5/T6 使用 toy protocol fixture**：金融 full 只有一个最终计算，严格禁止重复
   执行时无法靠“再跑一遍”完成 Reviewer 拒绝后的成功重试。toy fixture 只验证协议，
   不参与金融结论，也不计入“多 Agent 提升金融能力”的叙事。
-- **T3 的第 5 个 `model_started`**：FCode 在 `charge_call` 之前写 `model_started`，
+- **T3 的第 5 个 `model_started`**：FixAccept 在 `charge_call` 之前写 `model_started`，
   所以第 5 次尝试会留下一个 start 事件；provider 没有被调用，预算 calls 仍是 4。
 - **manifest 不是 HMAC**：只做 SHA-256 + prev_hash；签名收据仍在 child runtime 里。
 - **child trace 的 provider note 仍是 mock 文案**：`TraceRecorder` 的既有字段没有改，

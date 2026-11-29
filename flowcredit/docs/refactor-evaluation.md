@@ -1,4 +1,4 @@
-# FCode 巨型模块重构评估
+# FixAccept 巨型模块重构评估
 
 评估日期：2026-10-27
 范围：`viewer/server.py`、`viewer/console_manager.py`、`src/flowagent/chat.py`、`viewer/app.js`。

@@ -1,4 +1,4 @@
-"""Turn FCode traces into an SFT dataset for the local-model provider.
+"""Turn FixAccept traces into an SFT dataset for the local-model provider.
 
 Two sources, one renderer (:mod:`flowagent.providers.prompt`):
 
@@ -265,7 +265,7 @@ def samples_to_sharegpt(samples: list[dict[str, Any]]) -> tuple[list[dict[str, A
 def export_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="flowagent-sft-export",
-        description="Export signed FCode traces (and fresh generated episodes) as an SFT dataset.",
+        description="Export signed FixAccept traces (and fresh generated episodes) as an SFT dataset.",
     )
     parser.add_argument("--out", required=True, help="output JSONL path (sharegpt format)")
     parser.add_argument("--traces", nargs="*", default=[], help="trace JSON files or globs")

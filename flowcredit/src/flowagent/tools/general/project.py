@@ -160,7 +160,7 @@ def import_project(
     sandbox.ensure()
     exclude = sandbox.root / ".git" / "info" / "exclude"
     with exclude.open("a", encoding="utf-8") as stream:
-        stream.write("\n# FCode run-internal and generated files\n")
+        stream.write("\n# FixAccept run-internal and generated files\n")
         for pattern in _DELIVERY_EXCLUDES:
             stream.write(f"{pattern}\n")
     sandbox._git(sandbox.root, "add", "-A", "--", ".")

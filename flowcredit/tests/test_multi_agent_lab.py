@@ -87,7 +87,7 @@ class MultiAgentLabTests(unittest.TestCase):
         tool_starts = sum(
             1 for event in _trace(child)["events"] if event["type"] == "tool_started"
         )
-        # FCode writes model_started before charge_call, so the rejected fifth
+        # FixAccept writes model_started before charge_call, so the rejected fifth
         # attempt is visible as a start event even though the provider was never
         # called. The charged call count and executed tool count stay at four.
         self.assertEqual(model_starts, 5)

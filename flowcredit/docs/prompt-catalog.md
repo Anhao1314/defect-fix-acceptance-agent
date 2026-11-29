@@ -8,11 +8,11 @@
 | key | version | system prompt | 消费者 | frozen | 关键契约 |
 | --- | --- | --- | --- | --- | --- |
 | `finance` | `fcode.prompt/v10` | `providers/prompt.py::SYSTEM_PROMPT` | `FINANCE_DOMAIN` | **是**（SFT 金色哈希） | 单动作 JSON；数字只能来自观测；`report_blocked` 说明原因 |
-| `general` | `fcode.prompt/general-v12` | `providers/prompt.py::GENERAL_SYSTEM_PROMPT` | `GENERAL_DOMAIN` | 否 | 单动作 JSON；additions 逐项校验、部分接受；恢复/证据规则分开；先 `search_codebase` 再 grep |
-| `general-fast` | `fcode.prompt/general-fast-v5` | `providers/prompt.py::GENERAL_FAST_SYSTEM_PROMPT` | `spec.fast` 的 JSON 链路 | 否 | 一轮 1–4 动作；读可批量；写/terminal 单独；plan-first；路径纪律；检索优先 |
-| `general-fast-native` | `fcode.prompt/general-fast-native-v5` | `providers/prompt.py::GENERAL_FAST_NATIVE_SYSTEM_PROMPT` | `spec.fast` 的默认原生 tools 链路 | 否 | 原生 tool calling；`submit_plan`；批量/写规则同上；检索优先 |
-| `motion-render` | `fcode.prompt/motion-render-v12` | `providers/prompt.py::MOTION_SYSTEM_PROMPT` | 单文件 HTML/SVG/CSS 动效任务（intake 自动识别） | 否 | 原生 tool calling；6 工具；`max_steps=4`；宿主预置 SECTION 骨架，`index.html` 只允许 edit_file 锚点填充（每次 ≤3000 字符）；明确禁止未列出的 grep/terminal；verify + motion_check（轮速/相位、髋锚点/腿长、脚-踏板/支撑面、关键帧名、coverage、required_fixes） |
-| `capability-motion` | `fcode.prompt/capability-motion-v5` | `providers/prompt.py::CAPABILITY_MOTION_SYSTEM_PROMPT` | Work `motion.render` capability 的 Harness adapter | 否 | 原生 tool calling；每轮恰好一个阶段内动作；无 plan/submit_plan/additions；只依据 bounded stage packet + constraints（raw prompt/scene descriptor/verifier contract）+ repair ticket；单次 edit ≤3000 字符；delivery 验证失败允许有界修复；stage budget 只是护栏，质量/no-progress 决定停止；delivery RESULT_MISSING 触发一次 write result 修复；最终 host probe 与声明验证独立验收 |
+| `general` | `fcode.prompt/general-v13` | `providers/prompt.py::GENERAL_SYSTEM_PROMPT` | `GENERAL_DOMAIN` | 否 | 单动作 JSON；additions 逐项校验、部分接受；恢复/证据规则分开；先 `search_codebase` 再 grep |
+| `general-fast` | `fcode.prompt/general-fast-v6` | `providers/prompt.py::GENERAL_FAST_SYSTEM_PROMPT` | `spec.fast` 的 JSON 链路 | 否 | 一轮 1–4 动作；读可批量；写/terminal 单独；plan-first；路径纪律；检索优先 |
+| `general-fast-native` | `fcode.prompt/general-fast-native-v6` | `providers/prompt.py::GENERAL_FAST_NATIVE_SYSTEM_PROMPT` | `spec.fast` 的默认原生 tools 链路 | 否 | 原生 tool calling；`submit_plan`；批量/写规则同上；检索优先 |
+| `motion-render` | `fcode.prompt/motion-render-v13` | `providers/prompt.py::MOTION_SYSTEM_PROMPT` | 单文件 HTML/SVG/CSS 动效任务（intake 自动识别） | 否 | 原生 tool calling；6 工具；`max_steps=4`；宿主预置 SECTION 骨架，`index.html` 只允许 edit_file 锚点填充（每次 ≤3000 字符）；明确禁止未列出的 grep/terminal；verify + motion_check（轮速/相位、髋锚点/腿长、脚-踏板/支撑面、关键帧名、coverage、required_fixes） |
+| `capability-motion` | `fcode.prompt/capability-motion-v6` | `providers/prompt.py::CAPABILITY_MOTION_SYSTEM_PROMPT` | Work `motion.render` capability 的 Harness adapter | 否 | 原生 tool calling；每轮恰好一个阶段内动作；无 plan/submit_plan/additions；只依据 bounded stage packet + constraints（raw prompt/scene descriptor/verifier contract）+ repair ticket；单次 edit ≤3000 字符；delivery 验证失败允许有界修复；stage budget 只是护栏，质量/no-progress 决定停止；delivery RESULT_MISSING 触发一次 write result 修复；最终 host probe 与声明验证独立验收 |
 | `chat` | 无独立 profile（inline） | `chat.py::CHAT_SYSTEM_PROMPT` | `ChatService` | 否 | 只读工具直接执行；写/网络逐次审批；完整任务用执行提案转委托 |
 | `audit-analyst` | 无独立 profile（inline） | `flowaudit/analyst.py` 的 objective | `flowaudit.analyst` | 否 | 只依据审计 bundle 给跟进计划；不编造未给出的信息 |
 
@@ -27,6 +27,7 @@
 
 ## Changelog
 
+- **2026-11-30 · 品牌改名**：项目更名 FixAccept（缺陷修复验收 Agent 系统）。general-v13 / fast-v6 / fast-native-v6 / motion-render-v13 / capability-motion-v6 的模型身份行 FCode→FixAccept（每 profile 1 处）；finance v10 冻结字节未动（SFT 金色哈希）。仓库更名 defect-fix-acceptance-agent。
 - **2026-11-18 · capability-motion-v5**：delivery 若 `RESULT_MISSING`，runtime 注入一次有界 `write_result` repair ticket，prompt 明确要求立即写 `FCODE_RESULT.md`；避免高质量 artifact 因缺结果文件而失败。
 - **2026-11-17 · capability-motion-v4**：stage budget 从终态条件改为护栏；runtime 用综合质量排序选择 best revision，连续 3 个有效编辑没有超过 best candidate 才 `QUALITY_STALLED`；模型不再因阶段 calls/tokens 用完而提前停。
 - **2026-11-16 · capability-motion-v3**：阶段包新增 `constraints` 输入契约（`raw_user_prompt`、`scene_descriptor`、`verifier_contract`）；模型必须保留 identity terms / hooks；`last_check` 带结构化 `required_fixes` 与 coverage；delivery 验证失败允许有界修 index.html → motion_check → 重新验证，而不是只改结果文件。

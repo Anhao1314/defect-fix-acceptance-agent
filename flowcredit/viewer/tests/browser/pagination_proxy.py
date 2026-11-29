@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tiny controlled-pagination proxy for FCode browser acceptance.
+"""Tiny controlled-pagination proxy for FixAccept browser acceptance.
 
 - GET /api/chat/threads: serves a 5-row fake server list, two rows per page,
   optionally delayed once for in-flight race checks.
 - DELETE /api/chat/threads/vol-*: removes from the fake list.
-- Everything else is streamed through to the real local FCode server.
+- Everything else is streamed through to the real local FixAccept server.
 No external model is called by this proxy; chat traffic goes to the local
 server, which is configured with the offline mock chat provider.
 """

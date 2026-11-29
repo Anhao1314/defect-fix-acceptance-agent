@@ -174,7 +174,7 @@ class AgentBrowserLiveTests(unittest.TestCase):
         )
         filled = self.act({
             "url": self.url, "action": "fill", "selector": f"@{ref_input}",
-            "text": "FCode",
+            "text": "FixAccept",
         })
         self.assertTrue(filled["ok"], filled.get("reason"))
         clicked = self.act({"url": self.url, "action": "click", "selector": f"@{ref_button}"})
@@ -182,14 +182,41 @@ class AgentBrowserLiveTests(unittest.TestCase):
         # 诚实证据：点击前后截图都在；fill 的值进了无障碍树。
         # （点击改的是纯 div 文本，不进 a11y 树，前后快照相同是合理事实。）
         self.assertTrue(clicked["before"] and clicked["after"])
-        self.assertIn("FCode", clicked["text"])
+        self.assertIn("FixAccept", clicked["text"])
 
     def test_covered_element_fails_honestly(self) -> None:
-        # API/health 页的 checkbox 被格式化层覆盖：点击必须失败并说明，不假成功。
-        result = self.act({
-            "url": "http://127.0.0.1:8642/api/health",
-            "action": "click", "selector": "@e1",
-        })
+        # 目标元素被遮罩层盖住：点击必须失败并说明原因，不假成功。
+        import threading
+
+        covered_page = """<!doctype html><html><body>
+<button id="real">真正的按钮</button>
+<style>#cover{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9;}</style>
+<div id="cover"></div>
+</body></html>"""
+
+        class CoveredHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = covered_page.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), CoveredHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        covered_url = f"http://127.0.0.1:{server.server_port}/"
+        try:
+            seen = self.inspect({"url": covered_url})
+            ref = next(e["ref"] for e in seen["elements"] if e["role"] == "button")
+            result = self.act({
+                "url": covered_url, "action": "click", "selector": f"@{ref}",
+            })
+        finally:
+            server.shutdown()
         self.assertFalse(result["ok"])
         self.assertIn("covered", result.get("reason", ""))
 

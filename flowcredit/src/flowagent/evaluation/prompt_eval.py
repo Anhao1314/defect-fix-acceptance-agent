@@ -215,7 +215,7 @@ def provider_env(
     if base_url:
         env["DEEPSEEK_BASE_URL"] = base_url
     path = Path(config_path) if config_path else (
-        Path.home() / "Library" / "Application Support" / "FCode" / "chat-config.json"
+        Path.home() / "Library" / "Application Support" / "FixAccept" / "chat-config.json"
     )
     if not path.is_file():
         return env

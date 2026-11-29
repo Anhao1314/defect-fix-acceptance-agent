@@ -45,7 +45,7 @@ FCODE_SOURCES=/etc/fcode/sources.json python3 flowcredit/viewer/server.py --repo
 
 ## Crawl4AI 侧车（JS 页面 / PDF / Markdown）
 
-对需要浏览器渲染的页面，不要把 Chromium 塞进 FCode 运行时，而是单独跑一个
+对需要浏览器渲染的页面，不要把 Chromium 塞进 FixAccept 运行时，而是单独跑一个
 Crawl4AI（Apache-2.0）侧车：
 
 ```sh

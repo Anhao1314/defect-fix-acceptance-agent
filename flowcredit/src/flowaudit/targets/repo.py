@@ -60,7 +60,7 @@ def detect_profile(copy_root: Path) -> str:
 
     A rule generalizes across codebases; a scenario is bound to one
     target's seams. The profile is decided by marker layout, top-down:
-    demo target first (it nests inside other trees), then a FCode-like
+    demo target first (it nests inside other trees), then a FixAccept-like
     checkout, then ``generic``.
     """
     root = Path(copy_root)

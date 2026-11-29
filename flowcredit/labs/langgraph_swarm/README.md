@@ -1,7 +1,7 @@
 # LangGraph Three-Agent Pilot
 
 A deliberately isolated pilot, not a production path. It tests whether
-LangGraph gives FCode a better multi-agent substrate than the hand-rolled
+LangGraph gives FixAccept a better multi-agent substrate than the hand-rolled
 `GovBotService`:
 
 ```text
@@ -79,4 +79,4 @@ The stdlib gate skips these when LangGraph is absent.
 - Not wired into the viewer or `GovBotService`.
 - No LLM-to-LLM conversation; the roles are deterministic.
 - No cross-process checkpoint yet.
-- Not a replacement for FCode's gate/budget/HMAC chain.
+- Not a replacement for FixAccept's gate/budget/HMAC chain.

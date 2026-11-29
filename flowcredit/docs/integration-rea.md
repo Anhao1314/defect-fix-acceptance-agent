@@ -1,13 +1,13 @@
 # REA 制品证据融合
 
-**状态：MVP 已落地（2026-11-03）** — FCode 现在可以通过 `--adapter rea` 审计
-没有源码的交付物；REA 只提供证据，FCode 继续独占判定权。相关：
+**状态：MVP 已落地（2026-11-03）** — FixAccept 现在可以通过 `--adapter rea` 审计
+没有源码的交付物；REA 只提供证据，FixAccept 继续独占判定权。相关：
 [威胁模型](threat-model.md)、[审计方法论](audit-methodology.md)、
 [规则编写](rule-authoring.md)、[架构](architecture-map.md)。
 
 ## 0. 定位
 
-FCode 原来的 `targets/repo.py` 只接受源码树：复制、哈希、文本规则扫描。
+FixAccept 原来的 `targets/repo.py` 只接受源码树：复制、哈希、文本规则扫描。
 它无法审计一个已签名的 `.app`、一个 Mach-O/ELF/PE 二进制，或一个只交付
 JavaScript 产物的应用。
 
@@ -28,7 +28,7 @@ REA 补的正是这一层：
 REA 输出和被审计目标的文件内容一样，是**不可信输入**：
 
 - 目标可以控制自己的字符串、符号名、README、反编译文本；
-- 这些字节会进入 REA 的 `normalized_result`，再进入 FCode 的事实投影；
+- 这些字节会进入 REA 的 `normalized_result`，再进入 FixAccept 的事实投影；
 - 因此事实投影是 **allow-list**，不是过滤器；未知字段不会自动进入规则或
   Analyst 上下文。
 
@@ -44,7 +44,7 @@ REA 输出和被审计目标的文件内容一样，是**不可信输入**：
 | 晋升 | 宿主 oracle；REA 的 `confidence` 只影响候选强度，不参与晋升 |
 
 REA 自身会启动 Ghidra/Hopper 等引擎，**这不是沙箱**；它只在宿主侧调用，
-不进入 FCode 的受限 replay worker。PoC 重放继续使用 FCode 的
+不进入 FixAccept 的受限 replay worker。PoC 重放继续使用 FixAccept 的
 `replay_worker`，不用 REA 代替。
 
 ## 2. 数据流
@@ -353,7 +353,7 @@ npm install -g @evomap/evolver
 
 ## 6.1 MCP 接入
 
-REA 原生 MCP 工具大量使用嵌套 object / union，FCode 的
+REA 原生 MCP 工具大量使用嵌套 object / union，FixAccept 的
 `params_from_schema` 会拒绝这些 schema；因此提供一个**扁平 schema 的 wrapper**：
 
 ```text
@@ -412,7 +412,7 @@ REA 的 JS worker，但只读输入。若主机采用更保守的策略，可把
   （连同原有 3 条静态规则，规则集 v6）；
 - sidecar 源码模式扫描（排除 runtime/node_modules，测试仅 inventory）；
 - Mach-O load-command 深挖与 `library_validation` 判定；
-- 扁平 schema MCP wrapper（4 个 path-based 工具），已通过 FCode MCP 桥导入测试；
+- 扁平 schema MCP wrapper（4 个 path-based 工具），已通过 FixAccept MCP 桥导入测试；
 - 离线 OSV Go 依赖匹配（`--osv-snapshot`）；
 - 真实 REA CI lane（`.github/workflows/real-rea.yml`，合成 app + 真实 REA）；
 - 审计台展示 REA Evidence、facts、library validation、sidecar 摘要与未覆盖面；

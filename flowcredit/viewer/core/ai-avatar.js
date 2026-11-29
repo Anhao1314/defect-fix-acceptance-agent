@@ -1,4 +1,4 @@
-/* FCode 的实时像素伙伴。
+/* FixAccept 的实时像素伙伴。
 
    造型借鉴 Claude Code 官方终端像素机器人的方块比例、深色竖眼与短四肢，
    
@@ -17,12 +17,12 @@ export const AVATAR_CANVAS = "#FBFAF9";
 
 /* filled/mark 是旧投影字段，保留给调用方与测试的稳定接口。 */
 export const AVATAR_STYLE = {
-  idle: { mark: "hollow", label: "FCode" },
-  thinking: { mark: "solid", label: "FCode · 正在生成" },
-  pending: { mark: "hollow", label: "FCode · 等待批准" },
-  ok: { mark: "solid", label: "FCode · 已完成" },
-  warn: { mark: "tick", label: "FCode · 已停止" },
-  bad: { mark: "slash", label: "FCode · 调用失败" },
+  idle: { mark: "hollow", label: "FixAccept" },
+  thinking: { mark: "solid", label: "FixAccept · 正在生成" },
+  pending: { mark: "hollow", label: "FixAccept · 等待批准" },
+  ok: { mark: "solid", label: "FixAccept · 已完成" },
+  warn: { mark: "tick", label: "FixAccept · 已停止" },
+  bad: { mark: "slash", label: "FixAccept · 调用失败" },
 };
 
 /* 消息投影 → 状态。先看这条回答自己的状态，再看它锚定的运行：

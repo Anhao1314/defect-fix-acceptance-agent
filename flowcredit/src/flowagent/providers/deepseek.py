@@ -1,6 +1,6 @@
 """DeepSeek preset: the OpenAI-compatible engine pinned to DeepSeek's API.
 
-DeepSeek follows FCode's external-call discipline — price snapshot from the
+DeepSeek follows FixAccept's external-call discipline — price snapshot from the
 host, budget reserved before dispatch, transport failure as an unknown
 outcome, no retry, no mock fallback — with the preset's own wire details: the
 older ``max_tokens`` field name, ``temperature: 0`` always sent, JSON mode on

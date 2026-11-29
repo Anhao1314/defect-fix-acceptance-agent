@@ -1,7 +1,7 @@
 # DeepSeek API 接入（API-first LLM 层）
 
 DeepSeek 是当前首先启用的外部 LLM 层：不做本地模型推理，先把 API 调用、
-预算、审计和验收打通。DeepSeek 走 `providers/deepseek.py`，必须遵守 FCode
+预算、审计和验收打通。DeepSeek 走 `providers/deepseek.py`，必须遵守 FixAccept
 的外部调用纪律：密钥只从环境变量读、价格快照由 Host 提供、调用前按上界预留
 预算、超时/断连不重试、失败不回退 mock。
 
@@ -124,7 +124,7 @@ failed / INSUFFICIENT_EVIDENCE
 ```
 
 这不是失败验收：只要达到预期终态且 trace verified，CLI exit code 就是 0。
-FCode 把“算不出就诚实停下”视为正确行为，不要求模型编一个数字。
+FixAccept 把“算不出就诚实停下”视为正确行为，不要求模型编一个数字。
 
 ### 4. 完整提案对照（可选、更贵）
 
@@ -186,7 +186,7 @@ reserve_tokens ≈ ceil(chars(system + user) / 3) + 64 + max_tokens
 reserve_cost   = input_price * prompt_estimate + output_price * max_tokens
 ```
 
-- 预留是上界，不是实际费用；FCode 不在响应返回后“退款”。
+- 预留是上界，不是实际费用；FixAccept 不在响应返回后“退款”。
 - Receipt 记录 provider 返回 usage 后按价格快照折算的成本估算。
 - `external_billing` 恒为 `not-verified`：供应商回传的 usage 不是账单真相。
 - usage 缺失时 metadata 写 `usage_missing: true`，不假装成本为零。

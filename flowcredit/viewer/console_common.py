@@ -50,9 +50,9 @@ def app_config_dir() -> Path:
     if override:
         base = Path(override).expanduser()
     elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support" / "FCode"
+        base = Path.home() / "Library" / "Application Support" / "FixAccept"
     elif os.name == "nt":
-        base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "FCode"
+        base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "FixAccept"
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "fcode"
     base.mkdir(parents=True, exist_ok=True)

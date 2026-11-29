@@ -1,4 +1,4 @@
-/* ============================================================ FCode desktop shell — 布局层（desktop-app 模式 + App Shell 几何）
+/* ============================================================ FixAccept desktop shell — 布局层（desktop-app 模式 + App Shell 几何）
    职责：?desktop=1（html.desktop-app）下的壳几何——侧栏比例、导航行高、
    顶栏高度、composer 尺寸与舞台锚点；以及与加载序无关的 App Shell 事实——
    侧栏功能件（resizer/滚动渐隐/tooltip/折叠动画/跑马灯/转环，自 kimi.css

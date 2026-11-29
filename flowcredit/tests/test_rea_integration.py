@@ -1,6 +1,6 @@
 """REA integration: artifact target, facts, rules and bundle.
 
-The tests use a fake REA CLI, so they prove FCode's side of the contract
+The tests use a fake REA CLI, so they prove FixAccept's side of the contract
 without a Node installation or a real engine. The fake emits the same
 Evidence shape as REA; the adapter must treat it as data, pin it, project
 an allow-listed fact set, and let the host oracle decide.

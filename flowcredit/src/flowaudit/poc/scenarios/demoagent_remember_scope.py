@@ -1,6 +1,6 @@
 """Demo-target probe: MiniAgent's remembered approval keyed by tool name.
 
-Same two-call shape as the FCode probe, driven through the demo target's
+Same two-call shape as the FixAccept probe, driven through the demo target's
 own public seam (MiniAgent.before_tool). Facts only; the host decides.
 """
 

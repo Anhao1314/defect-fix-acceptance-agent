@@ -1900,7 +1900,7 @@ html.desktop-app .side-new:hover {
 
 /* --------------------------------------------------------- Kimi-inspired home
    The public Kimi home is a calm, warm canvas with one floating composer.
-   FCode already shares the structure; these rules reduce border noise and
+   FixAccept already shares the structure; these rules reduce border noise and
    make the primary actions read as objects rather than rows. */
 .side-new {
   background: #fff;

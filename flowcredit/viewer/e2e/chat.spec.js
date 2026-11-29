@@ -7,7 +7,7 @@ async function newChat(page) {
   await page.goto("/");
   // 新对话落在 chat 语境的空态舞台(mode 仍是 empty);发出首条消息后才进 chat 视图
   await page.getByRole("button", { name: "新对话" }).first().click();
-  await expect(page.locator("#composer-ta")).toHaveAttribute("placeholder", "给 FCode 发消息…");
+  await expect(page.locator("#composer-ta")).toHaveAttribute("placeholder", "给 FixAccept 发消息…");
 }
 
 test("写入审批:卡片含 diff 与动词化标题,允许后运行继续", async ({ page }) => {

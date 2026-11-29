@@ -21,7 +21,7 @@ class UserAgentTests(unittest.TestCase):
             os.environ.pop("FCODE_AUDIT_UA", None)
             ua = web_snapshot.audit_user_agent()
         self.assertIn("Mozilla/5.0", ua)
-        self.assertNotIn("FCode", ua, "默认 UA 不得暴露审计者身份")
+        self.assertNotIn("FixAccept", ua, "默认 UA 不得暴露审计者身份")
 
     def test_ua_override(self) -> None:
         with mock.patch.dict(os.environ, {"FCODE_AUDIT_UA": "CustomUA/1.0"}):

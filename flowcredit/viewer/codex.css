@@ -1,4 +1,4 @@
-/* FCode · Codex-aligned agent console
+/* FixAccept · Codex-aligned agent console
    Final presentation layer. Tokens live only in app.css; this file consumes them.
    No layout, route, data-* or runtime-state contracts are changed here. */
 

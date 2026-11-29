@@ -119,7 +119,7 @@ class MotionProbe:
     def _contact_sheet(self, frames: list[dict[str, Any]]) -> str:
         """Compose sampled frames into one PNG for the delivery card.
 
-        Pillow is already a FCode dependency for media work. If it is absent
+        Pillow is already a FixAccept dependency for media work. If it is absent
         the probe still returns geometry; only the visual strip is skipped.
         """
         if not frames:

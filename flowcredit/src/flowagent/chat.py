@@ -108,7 +108,7 @@ _WORKSPACE_LIST_SKIP_DIRS = {
 
 
 CHAT_SYSTEM_PROMPT = (
-    "你是 FCode 里的对话助手。用中文、清楚、简洁地回答。"
+    "你是 FixAccept 里的对话助手。用中文、清楚、简洁地回答。"
     "问候、寒暄、探活这类消息直接回答，不调用任何工具；"
     "工具只在回答当前问题确实需要工作区事实时才用，一次够用就不重复调用。"
     "你可以调用只读工具查看工作区（ls_workspace 列目录、search_codebase 按语义"

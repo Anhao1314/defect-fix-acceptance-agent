@@ -2,7 +2,7 @@
 
 Every chat-style API that speaks ``/v1/chat/completions`` with
 ``Authorization: Bearer`` — Kimi, DeepSeek, LM Studio, Ollama's OpenAI shim,
-vLLM, any of a dozen gateways — is the *same wire discipline* under FCode's
+vLLM, any of a dozen gateways — is the *same wire discipline* under FixAccept's
 rules:
 
 * the key comes only from the host environment and never enters a trace;

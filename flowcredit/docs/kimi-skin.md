@@ -8,9 +8,9 @@
 
 ## 2026-11-12 · Kimi 2.8 Work 增量
 
-本轮在本机 Kimi 桌面端（Work / 任务页）实机复核后，FCode Work 面做了以下对齐：
+本轮在本机 Kimi 桌面端（Work / 任务页）实机复核后，FixAccept Work 面做了以下对齐：
 
-| 观察 | FCode 落地 |
+| 观察 | FixAccept 落地 |
 | --- | --- |
 | 首页标题、说明、composer 沿中轴排布，装饰元素退到背景 | `#app.stage-mode .moonshot-stage` 居中，轨道场景 `opacity .10` 作水印，composer 收到 700px |
 | 任务页以线程为主体，变更/文件从右侧侧开，不替换线程 | 视图切换收成分段控件；`data-work-inspector` 抽屉只承载变更/文件，关闭回执行线程 |
@@ -28,7 +28,7 @@
 回到 Kimi 自己的中性白。上一节的 `#fbfaf7 / #f3f1ec / #fffefb` 与暖色描边已不再
 是当前值；下面这张表是现行 token。
 
-| 用途 | Kimi 实测/提取值 | FCode token / 选择器 |
+| 用途 | Kimi 实测/提取值 | FixAccept token / 选择器 |
 | --- | --- | --- |
 | 页面 / 侧栏画布 | `#FBFAF9` | `--canvas` |
 | 次级面（悬停、分段底座、输入井） | `#F5F5F5` | `--panel` / `--inset` |
@@ -75,7 +75,7 @@
   rail 里放 Patch、应用/下载和只读文件预览。
   右侧扩展栏重设计为**任务检查器**（对齐三家调研：Codex 任务页=Diff+Logs+Summary、
   Kimi 右栏=可装配工具容器且过程用「已编辑 1 个文件」人话行、Claude Code=transcript-first
-  无持久右栏；FCode 独有签名证据链）：四个 tab——**概要**（状态/产出/验证/用量的一眼答案，
+  无持久右栏；FixAccept 独有签名证据链）：四个 tab——**概要**（状态/产出/验证/用量的一眼答案，
   默认首屏）、**活动**（Kimi 式人话事件行「已写入 report.md」，机器类型名退到 title，
   关键/全部/人工过滤与轮次折叠保留）、**工具**（调用统计）、**证据**（签名链 + 链接明细 +
   trace 原文折叠）。`.seg` 药丸 tabs 令牌化（thread.css 字面量 #fff active 在暗色下是
@@ -92,14 +92,14 @@
 变体）+ 对组件层字面量浅色的定点覆写（侧栏局部 Kimi 亮色令牌块、用户气泡
 `#efefef`、内联代码/思考块 `#F5F5F5`、品牌墨底按钮 `#111`）。
 
-颜色上仍保留一处刻意分歧：Kimi 用 `#1783FF` 作强调色，FCode 沿用近黑 `#111`
-作为主按钮、当前项与焦点环——黑白是 FCode 的责任链语言，不随皮肤改成蓝色。
+颜色上仍保留一处刻意分歧：Kimi 用 `#1783FF` 作强调色，FixAccept 沿用近黑 `#111`
+作为主按钮、当前项与焦点环——黑白是 FixAccept 的责任链语言，不随皮肤改成蓝色。
 
 ## 2026-11-15 · kimi.com 网页版首页复核
 
 在 1280×720 下直接读取 kimi.com 首页的计算样式，只取结构与几何，不复制其资源：
 
-| Kimi 网页版观察 | FCode 落地 |
+| Kimi 网页版观察 | FixAccept 落地 |
 | --- | --- |
 | 232px 侧栏；画布 `#FBFAF9`；无重描边 | 维持既有 token 与宽度 |
 | 「新对话」是白色卡片（r12、`.08` 边、轻阴影），快捷键弱化成灰色文字 | `.side-new` 白卡 + hover 加深边/阴影；`kbd` 去边 |
@@ -108,16 +108,16 @@
 | 建议项是白底胶囊，hover 只换浅灰底 | `.stage-suggestion` 白底 / hover `#f7f6f3` |
 | 工具/操作图标是细线图标，不是实心块 | `.th-ic svg` 设 `fill:none`、`stroke:currentColor`、1.6px |
 
-FCode 侧栏顶部的 WORK/GOV 徽标同步从高饱和蓝底改成 10% 蓝底 + 深蓝字，
+FixAccept 侧栏顶部的 WORK/GOV 徽标同步从高饱和蓝底改成 10% 蓝底 + 深蓝字，
 保留分区语义但不再与首页标题争夺注意力。
 
 这份文档记录 2026-10-25 在 kimi.com（1600×1000 首页 + 对话页）上直接读取的
-计算样式，以及它们如何映射到 FCode。几何测量见 `desktop-design.md`；这里只写
+计算样式，以及它们如何映射到 FixAccept。几何测量见 `desktop-design.md`；这里只写
 颜色、圆角、阴影、字体与动效。
 
 ## 色号
 
-| 用途 | Kimi 实测值 | FCode token |
+| 用途 | Kimi 实测值 | FixAccept token |
 | --- | --- | --- |
 | 页面 / 侧栏画布 | `#FBFAF9` | `--canvas` |
 | 次级面（用户气泡、卡片、悬停） | `#F5F5F5` | `--panel` / `--inset` |
@@ -139,7 +139,7 @@ FCode 侧栏顶部的 WORK/GOV 徽标同步从高饱和蓝底改成 10% 蓝底 +
 
 ## 圆角与阴影
 
-| 组件 | Kimi 实测 | FCode |
+| 组件 | Kimi 实测 | FixAccept |
 | --- | --- | --- |
 | 新建对话 | 40 高 / r12 / 0.5px `rgba(0,0,0,.13)` | `.side-new` |
 | 导航行 | 36 高 / r8 / 0 8 内边距 | `.side-desk` / `.nav-item` |
@@ -159,10 +159,10 @@ FCode 侧栏顶部的 WORK/GOV 徽标同步从高饱和蓝底改成 10% 蓝底 +
 - 侧栏顶部 `[工作 | 对话]` 分段开关（32px 行、active 白底 + 0.5px 描边），
   切换时侧栏内容与主区一起换，外壳框架不动；
 - 对话模式：主按钮「新对话」+ 对话列表；composer 无治理芯片，
-  占位语「给 FCode 发消息…」，空态不显示模板 chips、wordmark 无徽章；
+  占位语「给 FixAccept 发消息…」，空态不显示模板 chips、wordmark 无徽章；
 - 工作模式：主按钮「新建工作」+ 搜索/看板·账本/判断记录/定时任务 +
   任务列表（状态点）+ Projects；composer 显示审批档位芯片，
-  占位语「给 FCode 派一个任务…」，空态显示 8 个模板 chips、
+  占位语「给 FixAccept 派一个任务…」，空态显示 8 个模板 chips、
   wordmark 挂黑色 `WORK` 徽章（KIMI WORK 同款）；
 - 模式状态存 `fa.uiMode`；⌘N 新对话、⇧⌘N 新建工作；
 - 切换用"软拆离"：拆掉对话界面件但保留 `chat.current`，
@@ -173,7 +173,7 @@ FCode 侧栏顶部的 WORK/GOV 徽标同步从高饱和蓝底改成 10% 蓝底 +
 
 Kimi 的 UI 字阶（`:root` 里的 `--ui-*`）：
 
-| 层 | 字号/行高 | FCode 用途 |
+| 层 | 字号/行高 | FixAccept 用途 |
 | --- | --- | --- |
 | T1 | 18/26 | 会话标题、设置标题（`--fs-5`） |
 | T2 | 16/24 | 顶栏标题、编辑器、行内码 |
@@ -183,7 +183,7 @@ Kimi 的 UI 字阶（`:root` 里的 `--ui-*`）：
 | C2 | 10/14 | （保留给更小的徽标） |
 
 Markdown 字阶：正文/行内码 16/26、代码块 14/22、H2 20/32、H3 18/28——
-FCode 的聊天 Markdown 与此逐项对齐；行内码与正文同字号是 Kimi 的刻意选择。
+FixAccept 的聊天 Markdown 与此逐项对齐；行内码与正文同字号是 Kimi 的刻意选择。
 
 元素比例：导航行 36 / 历史对话行 28 / 用户行 32 / composer 操作行 36 /
 模型浮窗 290 / 新建对话 40。toast 用 Kimi PC 端的深色 `#2B2B2B`。
@@ -218,7 +218,7 @@ Kimi 的模型浮窗（`.kimi-menu-positioner` + `.kimi-menu`）实测：
   `.15s cubic-bezier(0,0,.2,1)`；
 - 行结构：模型名 14/20（90% 黑）+ 描述 12/18（45%），标签色 `#1783FF`。
 
-FCode 对应实现（`kimi.css`）：`#model-menu { right: 54px }`——54 = 操作行右
+FixAccept 对应实现（`kimi.css`）：`#model-menu { right: 54px }`——54 = 操作行右
 内边距 10 + 发送键 36 + 间距 8，即芯片右缘到输入框内缘的距离；审批浮窗镜像为
 `left: 54px`。停靠态向上展开（视口底部没有向下空间），原点取右下 / 左下角。
 480px 以下退回贴边，避免越出画布。
@@ -227,7 +227,7 @@ FCode 对应实现（`kimi.css`）：`#model-menu { right: 54px }`——54 = 操
 
 Kimi 的动效很克制，只有三档：
 
-| 场景 | 曲线 | FCode |
+| 场景 | 曲线 | FixAccept |
 | --- | --- | --- |
 | 背景 / 颜色 / 阴影 | `.15s` 线性（个别用 ease-in-out） | `--t` + 组件规则 |
 | 图标底色 | `.3s ease-in-out` | `.c-btn` / `.c-icon` |
@@ -237,7 +237,7 @@ Kimi 的动效很克制，只有三档：
 具体符号：
 
 - **5 点螺旋加载**：Kimi 的 `core-spiral-loading-dot-*` 只改变透明度
-  （0.149 → 0.451），不上下跳。FCode 用 5 个 `<i>`、每点错开 `.12s`，
+  （0.149 → 0.451），不上下跳。FixAccept 用 5 个 `<i>`、每点错开 `.12s`，
   `kimiDot 1.2s linear infinite`。
 - **状态呼吸**：运行中的圆点用 `kimiPulse`（0.45 ↔ 0.85，alternate），
   取代原来的闪烁。
@@ -259,8 +259,8 @@ kimi.css       Kimi 色号 + 动效（最后加载，只覆盖皮肤）
 ```
 
 `kimi.css` 不改变布局和治理语义：运行时间线、审批卡、预算、链验证仍是
-FCode 自己的证据界面；Kimi 皮肤只负责外壳、对话、输入框和菜单。品牌标志、
-FCode 的域模块与运行入口刻意保留，不做成 Kimi 的复制品。
+FixAccept 自己的证据界面；Kimi 皮肤只负责外壳、对话、输入框和菜单。品牌标志、
+FixAccept 的域模块与运行入口刻意保留，不做成 Kimi 的复制品。
 
 ## 结构对齐 F1：一组设置、一个模型目录
 
@@ -326,7 +326,7 @@ KIMI_MAX_COMPLETION_TOKENS 调大后重试"），预设默认从 512 提到 8192
 ## 结构对齐 F2：运行详情 = 线程 + 内嵌块
 
 Kimi 的任务详情就是对话线程：一条回答 = 消息 + 工具块（`toolcall-rollup`
-把多次工具调用收成一行摘要，展开看每段）。FCode 的运行详情原本是一张
+把多次工具调用收成一行摘要，展开看每段）。FixAccept 的运行详情原本是一张
 "证据表"：每一轮一行、右边挂着预算增量，看上去像日志而不像回答。
 
 现在同一个页面读起来是：
@@ -469,7 +469,7 @@ bundle id `com.moonshot.kimichat`）是 Electron 应用，渲染层资产就在
 | 分组 | Projects（`＋`：从零/用已有文件夹）→ Tasks（标题可折叠 + `＋` + 行 + 空态 `tasksEmpty`） | Projects（`__create-label`）→ 会话历史（行内 `pin` / `delete`，溢出 `showAllChats`） |
 | footer | quickstart 三步卡 + 账户行 | 账户行（无三步卡） |
 
-FCode 的两侧栏按这份对照落在 `core/side-nav.js`（纯渲染）+ `app.js` 接线 +
+FixAccept 的两侧栏按这份对照落在 `core/side-nav.js`（纯渲染）+ `app.js` 接线 +
 `index.html` 两个面板（`#pane-work` / `#pane-chat`）：
 
 - 工作侧栏 = 看板·账本 / 判断记录 / 定时任务 **平坦一列**（`WORK_NAV`），
@@ -486,7 +486,7 @@ FCode 的两侧栏按这份对照落在 `core/side-nav.js`（纯渲染）+ `app.
 **有意保留的三处差异**（不是没对齐）：
 
 1. 任务行保留第二行 meta（模板 · 轮数 · 成本 µ）——Kimi 只有标题 + 时间，
-   但 FCode 的行要能一眼看出花了多少钱；
+   但 FixAccept 的行要能一眼看出花了多少钱；
 2. 任务列表仍按「今天 / 昨天 / 更早」分组——强大到 5 条以上时折叠，
    对应 Kimi 的溢出行（`showAllChats`）；
 3. 置顶语义两套：任务用服务端 `run.pinned`（`POST /api/runs/{id}/meta`），
@@ -509,7 +509,7 @@ FCode 的两侧栏按这份对照落在 `core/side-nav.js`（纯渲染）+ `app.
 
 **① 交互结构（此前完全没有）**
 
-| Kimi | 实测值（出处选择器） | FCode 落地 |
+| Kimi | 实测值（出处选择器） | FixAccept 落地 |
 | --- | --- | --- |
 | `.sidebar-resizer` | 4px 命中区 / `col-resize`；`:after` 1px、高 400px、拖拽中 360px、`opacity .5`、`--sidebar-indicator-y` 跟指针 | `.side-resizer` + 双击回 240 + `fa.sidebarW` 记忆 |
 | `.sidebar-scroll-top-mask` | `height:0; flex:0 0 0; opacity:0`，`.is-visible{opacity:1}`，`transition: opacity .16s cubic-bezier(.23,1,.32,1)`；`::after` 24px 顶部渐变 | 同名元素 + 捕获阶段 scroll 监听；**替换**了原先把 `mask-image` 挂在 `.side-list` 上的做法（那只能常亮，没有"滚了才淡入"） |
@@ -538,11 +538,11 @@ FCode 的两侧栏按这份对照落在 `core/side-nav.js`（纯渲染）+ `app.
 
 **两条没有改**（因为 Kimi 里没有可测值，不编）：`.side-user .side-gear` 的 24 vs 20px
 （`.account` 规则里只有 `min-width:0`）、`.side-nav` 的 `gap` 1 vs 2px。它们不是"Kimi
-规则失效"，是 FCode 内部 desktop/非 desktop 不一致，没有实测依据可判。
+规则失效"，是 FixAccept 内部 desktop/非 desktop 不一致，没有实测依据可判。
 
 **留存的差异**（有意，不是没对齐）
 
-- Kimi Work 的 5 槽位顺序是 `canvas / plugins / cron / remoteControl / apps`。FCode 把
+- Kimi Work 的 5 槽位顺序是 `canvas / plugins / cron / remoteControl / apps`。FixAccept 把
   3 个**真页面**排在前、4 个**预留槽位**排在后：第一眼能点开的应该是真页面。
 - 预留槽位不是 Kimi 的 `:disabled`（点不动 + `opacity .5`），而是**可点的、标注过的预留页**：
   页面上直说"对应 Kimi 的哪一项 / 落地需要什么 / 现在能做什么"。行上带一个安静的「预留」小标。
