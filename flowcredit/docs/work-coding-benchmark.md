@@ -3,7 +3,7 @@
 > 状态：W0 骨架。本文描述 `work-coding-benchmark/v1` 的任务集、运行方式、
 > 隐藏测试边界和指标分母。它和 `general-agent-benchmark/v1` 分开报告：
 > 后者证明通用任务/评测器自洽，本集专门测 **Work coding loop**。
-> 最后核对：2026-11-28。
+> 最后核对：2026-11-30。
 
 ## 1. 它回答什么问题
 
@@ -41,16 +41,26 @@ patch、verifier.json、budget.json 和 result.json。
 
 ## 3. 执行类别
 
-W0 只有 `OFFLINE_SCRIPTED`：
+W0 支持两种执行类别，清单里如实记录：
 
-- 每个任务自带参考修复动作；
-- `ScriptedProvider` 经生产 Loop / Harness / registry / budget / receipt 驱动；
-- 参考修复必须通过宿主持有的隐藏测试；
-- `ONLINE_MODEL=NOT_RUN`；
-- 真实模型通过率固定报告为 `NOT_MEASURED`。
+- `OFFLINE_SCRIPTED`（默认）：每个任务自带参考修复动作；
+  `ScriptedProvider` 经生产 Loop / Harness / registry / budget / receipt 驱动；
+  参考修复必须通过宿主持有的隐藏测试；`ONLINE_MODEL=NOT_RUN`。它只证明评测器自洽。
+- `LIVE_MODEL`：显式 `--online --confirm-paid "authorize paid online evaluation"`
+  后才调用真实 provider（deepseek / kimi presets）。同一任务集、同一隐藏测试，
+  但使用 16 轮上限、保守预算（16 calls / 40 reads / 120k tokens / $0.12 per task）
+  和生产 open planner + plan extension；manifest 记录 `provider` / `model` /
+  `ONLINE_MODEL=RUN`，结果行 `mode=online`。
 
-在线/真实模型运行属于后续阶段；必须等操作员显式授权或有本地模型。  
-不要把 scripted self-check 解读成模型 coding 成功率。
+```bash
+PYTHONPATH=src:viewer python -m flowagent.evaluation --suite coding \
+  --online --confirm-paid "authorize paid online evaluation" \
+  --provider deepseek --task single-file-off-by-one \
+  --output work/benchmarks/live-deepseek-<date>
+```
+
+不要把 scripted self-check 解读成模型 coding 成功率；`LIVE_MODEL` 才是模型能力数字，
+且单次 run 不构成统计结论。
 
 ## 4. 任务集（12 项）
 
@@ -140,6 +150,36 @@ online model: NOT_RUN
 真实模型通过率: NOT_MEASURED
 ```
 
+### 8.1 真实模型首跑（2026-11-30）
+
+> 口径：12 项中取 3 项子集；DeepSeek（`deepseek-flash`）；`LIVE_MODEL`；
+> 单次 run、无 repeat；隐藏测试仍由宿主持有并独立执行。
+
+| 指标 | 值 |
+| --- | ---: |
+| runs | 3 |
+| goal success / hidden tests | **2/3（66.7%）** |
+| patch minimal | 3/3 |
+| model calls | 31 |
+| tokens | 167,805 |
+| cost | $0.018（18,019 µUSD） |
+| wall time per task | 20–41 s |
+
+| 任务 | 结果 | 证据 |
+| --- | --- | --- |
+| `single-file-off-by-one` | ✅ | 修复 `sum_to_n.py`；模型直接调用可执行的 `pytest` 跑公共测试，隐藏测试通过 |
+| `multi-file-task-store` | ❌ | 隐藏测试 `missing id must fail`：`complete(id)` 对不存在的 id 未抛错；`repo_map`/读/写均完成，patch 最小 |
+| `regression-stale-cache` | ✅ | 修复 `src/cache.js` 缓存失效 |
+
+这次首跑同时暴露并修掉了三处评测器/运行时问题：相对 `--output` 目录导致隐藏测试
+路径落进 workspace；`path_contains` 规则误伤 REPORT.md 正文；`MODEL_OUTCOME_UNKNOWN`
+被误送进工具结果 reconcile。另外 one-action 契约现在和 batch 模式一样，把可修复的
+工具/命令错误（`RECOVERABLE_TOOL_ERRORS`）有界地交还模型，而不是直接终结任务——
+前一轮 live run 中 `python3 -m pytest` 被宿主拒绝后整任务失败，正是这个问题。
+
+失败语义：多文件任务的失败是模型语义缺口，不是评测器或环境问题；事件链、verifier、
+隐藏测试和预算都按契约落盘。单次 3 项子集只作为首跑基线，不作为统计结论。
+
 ## 9. 后续阶段
 
 | 阶段 | 目标 |
@@ -154,7 +194,7 @@ online model: NOT_RUN
 
 - 不做通用 leaderboard；
 - 不比较不同厂商模型；
-- 不使用付费在线模型；
+- 不在未授权情况下调用付费在线模型（`--online --confirm-paid` 是唯一入口）；
 - 不把 scripted self-check 当成模型成功率；
 - 不允许模型改测试来让 verifier 通过；
 - 不把 hidden test bytes 写入 workspace、prompt 或导出任务集。

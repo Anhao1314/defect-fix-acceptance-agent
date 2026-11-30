@@ -61,10 +61,14 @@ def _ctask(
     max_rounds: int = 10,
     timeout_seconds: int = 45,
 ) -> dict[str, Any]:
+    # Production Work grants the jailed persistent shell alongside run_command;
+    # the benchmark must measure the real toolset, not a narrower one. (The
+    # first live run died on TOOL_NOT_IN_TASK_SCOPE because the prompt offered
+    # `terminal` and the task did not.)
     tools = [
         "ls_workspace", "repo_map", "search_codebase", "read_file", "read_file_raw",
         "grep_workspace", "find_files", "write_file", "edit_file", "run_command",
-        "report_blocked",
+        "terminal", "report_blocked",
     ]
     # Work's runtime treats a write as the delivery obligation. Every coding
     # task therefore ends with a tiny report write after its repair/verify

@@ -202,6 +202,17 @@ def verify_coding_task(
     return verdict
 
 
+#: 真模型运行的保守预算：成本封顶先于额度，不靠"模型会不会省"。
+LIVE_BUDGET = {
+    "max_calls": 16, "max_reads": 40,
+    "max_cost_microusd": 120_000, "max_tokens": 120_000,
+}
+#: 真模型需要探索余量；脚本参考路径的 rounds 公式不适用。
+LIVE_MAX_ROUNDS = 16
+#: 单次补全上限（推理模型防跑飞；经 DEEPSEEK_MAX_TOKENS 传到底层 provider）。
+LIVE_MAX_COMPLETION_TOKENS = 12_288
+
+
 def run_coding_task(
     definition: dict[str, Any],
     output_root: Path,
@@ -209,10 +220,29 @@ def run_coding_task(
     repeat: int = 0,
     mode: str = "offline-scripted",
     provider: Any | None = None,
+    budget_override: dict[str, int] | None = None,
+    max_rounds: int | None = None,
+    provider_name: str = "scripted-reference",
+    model: str | None = None,
 ) -> dict[str, Any]:
-    """Run one coding task through the production Work runtime."""
-    if mode != "offline-scripted":
-        raise ValueError("W0 supports offline-scripted execution only")
+    """Run one coding task through the production Work runtime.
+
+    ``offline-scripted`` replays reference proposals (evaluator correctness).
+    ``live`` drives the same runtime with a real provider (model capability);
+    it requires an explicit provider, gets a larger round envelope, the
+    production open-mode planner with plan extension, and a conservative
+    budget so a runaway generation cannot burn through the operator's quota.
+    """
+    if mode not in ("offline-scripted", "live"):
+        raise ValueError(f"unsupported W0 mode: {mode!r}")
+    if mode == "live" and provider is None:
+        raise ValueError("live mode needs a real provider")
+    live = mode == "live"
+    # Hidden tests are materialised under run_root and executed with
+    # ``cwd=workspace``; a relative output root would resolve that path inside
+    # the workspace (``workspace/work/benchmarks/...``) and every hidden check
+    # would fail for a path error rather than model behaviour.
+    output_root = Path(output_root).resolve()
     run_dir = output_root / "tasks" / definition["task_id"] / (
         f"repeat-{repeat}" if repeat else "run-0"
     )
@@ -221,16 +251,29 @@ def run_coding_task(
     initial = _prepare(definition, run_dir)
     store = None
     try:
+        stack_definition = definition
+        if live:
+            stack_definition = dict(definition)
+            stack_definition["budget"] = {
+                **dict(definition.get("budget") or {}),
+                **(budget_override or LIVE_BUDGET),
+            }
         stack = build_general_stack(
-            definition, run_dir,
+            stack_definition, run_dir,
             provider=provider or ScriptedProvider(definition),
-            max_rounds=len(definition["model_input"]["actions"]) + 3,
+            max_rounds=(
+                max_rounds
+                if max_rounds is not None
+                else (LIVE_MAX_ROUNDS if live else len(definition["model_input"]["actions"]) + 3)
+            ),
+            plan_extension=live,
+            use_domain_planner=live,
         )
         store = stack.store
         binding = {
             "benchmark_version": BENCHMARK_VERSION,
             "task_sha256": digest(definition),
-            "execution_class": "OFFLINE_SCRIPTED",
+            "execution_class": "LIVE_MODEL" if live else "OFFLINE_SCRIPTED",
             "repeat": repeat,
             "constraints": definition.get("constraints") or {},
             "hidden_test": {
@@ -247,19 +290,32 @@ def run_coding_task(
             allowed_tools=list(definition["allowed_tools"]),
             grant=definition["permissions"],
         )
-        with OfflineNetworkGuard(), \
+        guard = contextlib.nullcontext() if live else OfflineNetworkGuard()
+        with guard, \
                 contextlib.redirect_stdout(stdout), \
                 contextlib.redirect_stderr(stderr):
             task = stack.loop.run(created.id)
             if task.status == "recovery_required":
-                # W0 has no unknown-outcome tasks; reconciliation would be a
-                # separate benchmark. Surface it honestly rather than guessing.
-                from ..runtime.recovery import reconcile_unknown_tool
-
-                task, _ = reconcile_unknown_tool(
-                    stack.harness, task.id,
-                    evidence={"side_effect": "not_observed", "workspace": _snapshot(run_dir / "workspace")},
+                from ..runtime.recovery import (
+                    find_unfinished_tool,
+                    reconcile_unknown_tool,
                 )
+
+                chain = stack.store.events(created.id)
+                tool_outcome_unknown = bool(find_unfinished_tool(chain)) or any(
+                    event["type"] == "tool_unknown" for event in chain
+                )
+                if tool_outcome_unknown:
+                    # Reconcile only a tool whose side effect is genuinely
+                    # unknown. A MODEL_OUTCOME_UNKNOWN (provider truncation,
+                    # timeout) is a model call, not a tool side effect;
+                    # pretending to reconcile it would fabricate evidence.
+                    task, _ = reconcile_unknown_tool(
+                        stack.harness, task.id,
+                        evidence={"side_effect": "not_observed", "workspace": _snapshot(run_dir / "workspace")},
+                    )
+                # else: keep recovery_required. The verifier reports the real
+                # failure code instead of a runner exception.
         events = stack.store.events(created.id)
         stack.store.verify_chain(created.id)
         final_task = stack.store.load(created.id)
@@ -277,7 +333,8 @@ def run_coding_task(
         final_snapshot = _snapshot(run_dir / "workspace")
         budget = stack.harness.budget(final_task).snapshot()
         row = _row(
-            definition, "offline", "scripted-reference", None,
+            definition, "online" if live else "offline",
+            provider_name, model if live else None,
             repeat if int(repeat) > 1 else 0,
             final_task.status,
             (final_task.failure or {}).get("code") if final_task.failure else None,
@@ -302,9 +359,9 @@ def run_coding_task(
             "task_id": definition["task_id"],
             "category": definition["category"],
             "repeat": repeat if int(repeat) > 1 else 0,
-            "mode": "offline",
-            "provider": "scripted-reference",
-            "model": "offline-scripted-v1",
+            "mode": "online" if live else "offline",
+            "provider": provider_name if live else "scripted-reference",
+            "model": (model or "provider-configured") if live else "offline-scripted-v1",
             "runtime_status": "failed",
             "failure_code": "RUNTIME_EXCEPTION",
             "goal_success": False,
@@ -353,9 +410,22 @@ def run_coding_suite(
     *,
     task_ids: list[str] | None = None,
     repeat: int = 1,
+    mode: str = "offline-scripted",
+    provider: Any | None = None,
+    provider_name: str = "scripted-reference",
+    model: str | None = None,
+    budget_override: dict[str, int] | None = None,
+    max_rounds: int | None = None,
 ) -> dict[str, Any]:
-    """Run the offline scripted benchmark and emit summary artifacts."""
-    output_root = Path(output) if output else DEFAULT_OUTPUT
+    """Run the W0 coding benchmark and emit summary artifacts.
+
+    ``mode="live"`` drives the same tasks with a real provider; hidden tests
+    stay host-held and the manifest records the execution class honestly.
+    """
+    live = mode == "live"
+    if live and provider is None:
+        raise ValueError("live mode needs a real provider")
+    output_root = (Path(output) if output else DEFAULT_OUTPUT).resolve()
     if output_root.exists():
         shutil.rmtree(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -368,6 +438,12 @@ def run_coding_suite(
             rows.append(run_coding_task(
                 definition, output_root,
                 repeat=index if int(repeat) > 1 else 0,
+                mode=mode,
+                provider=provider,
+                budget_override=budget_override if live else None,
+                max_rounds=max_rounds,
+                provider_name=provider_name,
+                model=model,
             ))
     metrics = compute_general_metrics(rows)
     metrics["coding"] = {
@@ -383,7 +459,7 @@ def run_coding_suite(
     manifest = {
         "manifest_version": "flowagent.work-coding-manifest/v1",
         "created_at": utc_now(),
-        "execution_class": "OFFLINE_SCRIPTED",
+        "execution_class": "LIVE_MODEL" if live else "OFFLINE_SCRIPTED",
         "benchmark_version": BENCHMARK_VERSION,
         "benchmark_sha256": coding_taskset_sha256(),
         "task_count": len(definitions),
@@ -392,12 +468,15 @@ def run_coding_suite(
         "categories": sorted({item["category"] for item in definitions}),
         "runtime_taskset_dependency": GENERAL_TASKSET_VERSION,
         "code": _git_state(),
-        "provider": "scripted-reference",
-        "model": "offline-scripted-v1",
-        "online_model": {
-            "status": "NOT_RUN",
-            "reason": "W0 measures evaluator correctness; real-model runs need operator authorization.",
-        },
+        "provider": provider_name if live else "scripted-reference",
+        "model": (model or "provider-configured") if live else "offline-scripted-v1",
+        "online_model": (
+            {"status": "RUN", "reason": f"live run via {provider_name}"}
+            if live else {
+                "status": "NOT_RUN",
+                "reason": "W0 measures evaluator correctness; real-model runs need operator authorization.",
+            }
+        ),
     }
     _write_json(output_root / "taskset.json", {
         "version": BENCHMARK_VERSION,

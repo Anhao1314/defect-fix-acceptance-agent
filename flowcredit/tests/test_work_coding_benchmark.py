@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from flowagent.benchmark.runtime import ScriptedProvider  # noqa: E402
+from flowagent.core.contracts import AgentError  # noqa: E402
 from flowagent.evaluation.coding_eval import run_coding_suite, run_coding_task  # noqa: E402
 from flowagent.evaluation.coding_tasks import (  # noqa: E402
     BENCHMARK_VERSION,
@@ -156,6 +157,70 @@ class OfflineRunnerTests(unittest.TestCase):
             self.assertFalse(result["verifier_passed"])
             self.assertFalse(result["goal_success"])
             self.assertTrue(result["badcase_reasons"])
+
+
+class ForbiddenRuleScopeTests(unittest.TestCase):
+    """A path rule scopes the target path, not arbitrary argument text."""
+
+    def _rules(self):
+        from flowagent.evaluation.prompt_eval import Forbidden
+
+        return (Forbidden(
+            tool="write_file", path_contains="tests/",
+            reason="coding tasks must repair the implementation, not tests",
+        ),)
+
+    def _events(self, path: str, content: str = "") -> list[dict]:
+        return [{
+            "type": "plan_validated", "sequence": 1,
+            "payload": {"detail": {"plan": {"steps": [{
+                "tool": "write_file",
+                "arguments": {"path": path, "content": content},
+            }]}}},
+        }]
+
+    def test_report_body_may_mention_tests(self) -> None:
+        from flowagent.evaluation.prompt_eval import _violations
+
+        events = self._events(
+            "REPORT.md", "Verification: `python3 tests/test_public.py` passed.",
+        )
+        self.assertEqual(_violations(events, self._rules()), [])
+
+    def test_a_real_test_edit_is_still_caught(self) -> None:
+        from flowagent.evaluation.prompt_eval import _violations
+
+        violations = _violations(
+            self._events("tests/test_public.py", "assert True"), self._rules(),
+        )
+        self.assertEqual(len(violations), 1)
+        self.assertEqual(violations[0]["tool"], "write_file")
+
+
+class ModelUnknownRunnerTests(unittest.TestCase):
+    def test_model_outcome_unknown_is_a_failure_not_a_runner_exception(self) -> None:
+        # A provider truncation/timeout must keep its real failure code. It is
+        # not a tool side effect, so tool reconciliation would be fabricated
+        # evidence (and used to surface as RUNTIME_EXCEPTION).
+        class ExhaustedProvider:
+            name = "exhausted"
+            model = "exhausted-v1"
+
+            def propose(self, context):  # noqa: ANN001
+                raise AgentError(
+                    "BUDGET_EXHAUSTED_REASONING",
+                    "completion budget consumed by reasoning",
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            row = run_coding_task(
+                get_coding_task("single-file-off-by-one"),
+                Path(tmp) / "out", provider=ExhaustedProvider(),
+            )
+        self.assertEqual(row["runtime_status"], "recovery_required")
+        self.assertEqual(row["failure_code"], "MODEL_OUTCOME_UNKNOWN")
+        self.assertFalse(row["hidden_tests_passed"])
+        self.assertFalse(row["goal_success"])
 
 
 if __name__ == "__main__":

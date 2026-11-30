@@ -59,7 +59,28 @@ class _AlwaysBadProvider(_GuidanceProvider):
         return _proposal("write_file", {"path": "index.html", "content": "bad"})
 
 
-def _run(provider, tmp: pathlib.Path):
+class _CommandRefusedProvider(_GuidanceProvider):
+    """First call is a legal command the host refuses (module execution)."""
+
+    def propose(self, context):
+        self.calls += 1
+        if self.calls == 1:
+            return _proposal("run_command", {
+                "command": "python3", "args": ["-m", "pytest"],
+                "timeout_seconds": 30,
+            })
+        if self.calls == 2:
+            return _proposal("edit_file", {
+                "path": "index.html",
+                "old_text": "/* SECTION: styles */",
+                "new_text": ".robot { fill: #fff; }",
+            })
+        return _proposal("write_file", {
+            "path": "FCODE_RESULT.md", "content": "# done\n",
+        })
+
+
+def _run(provider, tmp: pathlib.Path, *, prompt_profile: str = "motion-render"):
     scenario = get_scenario("general-research")
     world = GENERAL_DOMAIN.create_world(
         spec={"mode": "open", "fastProfile": "motion-render"},
@@ -74,7 +95,7 @@ def _run(provider, tmp: pathlib.Path):
         limits=scenario.limits,
         receipts=ReceiptStore(store),
         verifier=lambda observation: world.verify_observation(observation),
-        prompt_profile="motion-render",
+        prompt_profile=prompt_profile,
         plan_extension=True,
     )
     task = harness.create(
@@ -124,6 +145,28 @@ class GuidanceRecoveryTests(unittest.TestCase):
             final, store = _run(provider, pathlib.Path(tmp))
             self.assertEqual(final.status, "failed")
             self.assertEqual(provider.calls, MAX_PROPOSAL_REPAIRS + 1)
+            store.close()
+
+    def test_one_action_contract_hands_command_refusals_back(self) -> None:
+        # ``general`` is the one-action profile (max_steps=1). A legal command
+        # refused by host policy used to fail the whole task; it must instead
+        # become a visible tool_failed the model can repair, bounded by the
+        # same repair budget.
+        with tempfile.TemporaryDirectory() as tmp:
+            provider = _CommandRefusedProvider()
+            final, store = _run(
+                provider, pathlib.Path(tmp), prompt_profile="general",
+            )
+            events = store.events(final.id)
+            failed = [event for event in events if event["type"] == "tool_failed"]
+            self.assertTrue(failed)
+            self.assertEqual(
+                failed[0]["payload"]["detail"]["code"], "COMMAND_INLINE_REFUSED",
+            )
+            self.assertNotEqual(
+                (final.failure or {}).get("code"), "COMMAND_INLINE_REFUSED",
+            )
+            self.assertGreaterEqual(provider.calls, 2)
             store.close()
 
 
