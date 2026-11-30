@@ -167,14 +167,15 @@ online model: NOT_RUN
 
 | 任务 | 结果 | 证据 |
 | --- | --- | --- |
-| `single-file-off-by-one` | ✅ | 修复 `sum_to_n.py`；中途 `python3 -m pytest` 被宿主策略拒绝，模型收到 `tool_failed` 后改用可执行命令并修好 |
+| `single-file-off-by-one` | ✅ | 修复 `sum_to_n.py`；模型直接调用可执行的 `pytest` 跑公共测试，隐藏测试通过 |
 | `multi-file-task-store` | ❌ | 隐藏测试 `missing id must fail`：`complete(id)` 对不存在的 id 未抛错；`repo_map`/读/写均完成，patch 最小 |
 | `regression-stale-cache` | ✅ | 修复 `src/cache.js` 缓存失效 |
 
 这次首跑同时暴露并修掉了三处评测器/运行时问题：相对 `--output` 目录导致隐藏测试
 路径落进 workspace；`path_contains` 规则误伤 REPORT.md 正文；`MODEL_OUTCOME_UNKNOWN`
 被误送进工具结果 reconcile。另外 one-action 契约现在和 batch 模式一样，把可修复的
-工具/命令错误（`RECOVERABLE_TOOL_ERRORS`）有界地交还模型，而不是直接终结任务。
+工具/命令错误（`RECOVERABLE_TOOL_ERRORS`）有界地交还模型，而不是直接终结任务——
+前一轮 live run 中 `python3 -m pytest` 被宿主拒绝后整任务失败，正是这个问题。
 
 失败语义：多文件任务的失败是模型语义缺口，不是评测器或环境问题；事件链、verifier、
 隐藏测试和预算都按契约落盘。单次 3 项子集只作为首跑基线，不作为统计结论。
