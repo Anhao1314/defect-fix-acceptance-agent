@@ -46,6 +46,7 @@ export function createRunEvidence(deps) {
     task_resumed: "运行恢复", operator_message: "操作员消息",
     review_decided: "判断记录", verification_started: "开始验证",
     verification_obligation: "执行验证命令", verification_result: "验证完成",
+    vision_called: "视觉检查",
     task_succeeded: "任务完成", task_failed: "任务失败", task_stopped: "任务停止",
   };
 
@@ -73,6 +74,7 @@ export function createRunEvidence(deps) {
       if (tool === "repo_map") return "梳理了项目结构";
       if (tool === "fetch_url") return `访问了 ${esc(args.url || result.host || "")}`;
       if (tool === "spawn_subagents") return "派出了子代理";
+      if (tool === "vision_inspect") return `${running ? "正在检查" : "检查了"}截图 ${esc(args.path || "")}`;
       if (tool === "ask_operator") return "向操作员提问";
       if (tool === "report_blocked") return "声明受阻";
       return `${running ? "调用" : "调用了"} ${tool}`;

@@ -33,6 +33,7 @@ export function workAddMenuHtml({
   budget = "",
   fast = true,
   computer = false,
+  vision = false,
 } = {}) {
   const sourceDesc = general
     ? `${Number(sourceCount) || 0}/5 个外部来源 · fetch_url 白名单`
@@ -55,6 +56,9 @@ export function workAddMenuHtml({
       ${modeRow("computer-btn", "电脑使用",
         "桌面 App / 外部浏览器控制；会话范围仍需你批准 · 默认关闭", computer,
         "点击关闭：新任务不注册 computer 工具", "点击开启：模型仍需先申请范围，由你批准会话")}
+      ${modeRow("vision-btn", "视觉检查",
+        "截图发送到设置页配置的视觉模型 · 按图计费 · 默认关闭", vision,
+        "点击关闭：新任务不注册 vision_inspect", "点击开启：截图会发送到视觉模型端点")}
     </div>
     <button type="button" class="add-menu-item" data-work-add="sources">
       <span class="add-menu-ic add-menu-at" aria-hidden="true">@</span>

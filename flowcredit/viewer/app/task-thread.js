@@ -80,6 +80,7 @@ const GLYPHS = {
   table: '<path d="M3 5h18v14H3z"/><path d="M3 10h18M9 10v9"/>',
   branch: '<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="9" r="2.4"/><path d="M6 8.4v7.2M6 12h6a4 4 0 0 0 4-4v-.6"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.7 7.5 9.5 4.4-1.8 7.5-4.9 7.5-9.5V6z"/><path d="m8.5 12 2.5 2.5 4.5-4.5"/>',
+  eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/>',
   alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -99,6 +100,7 @@ const TOOL_GLYPH = {
   working_paper_append: "file", write_document: "file", read_slice: "file", report_blocked: "shield",
   verify: "check", motion_check: "play", git_status: "branch",
   browser_inspect: "globe", browser_act: "globe", spawn_subagents: "branch",
+  vision_inspect: "eye",
   computer_request: "shield", computer_look: "globe", computer_act: "globe",
   computer_stop: "shield",
   ask_operator: "message", ingest_file: "file",
@@ -112,6 +114,7 @@ const TOOL_ACTION = {
   run_command: "运行命令", terminal: "运行命令", git_status: "检查版本状态", motion_check: "检查动态效果",
   fetch_url: "获取网页", fetch_source: "获取来源", collect_source: "收集来源",
   browser_inspect: "检查页面", browser_act: "操作浏览器", verify: "运行验证",
+  vision_inspect: "视觉检查",
   computer_request: "申请电脑权限", computer_look: "查看屏幕", computer_act: "操作电脑",
   computer_stop: "停止电脑使用",
   ask_operator: "向你提问", report_blocked: "报告受阻", spawn_subagents: "分派子任务",
@@ -979,6 +982,36 @@ function toolBodyHtml(item, ctx) {
       : [browserResult.app && (browserResult.app.name || browserResult.app.bundle_id),
          browserResult.window && browserResult.window.title].filter(Boolean).join(" · ");
     sections.push(`<div class="th-browser-pair">${figures}</div><div class="th-browser-meta">${esc(context)}${diffText ? (context ? " · " : "") + esc(diffText) : ""}</div>${domDiff}`);
+  }
+  const visionResult = item.tool === "vision_inspect" && item.observation
+    ? item.observation.result : null;
+  if (visionResult) {
+    if (!visionResult.ok) {
+      const reason = (visionResult.error && visionResult.error.message) || visionResult.reason || "视觉检查失败";
+      sections.push(`<p class="th-note th-vision-failed">${esc(reason)}</p>`);
+    } else {
+      const image = visionResult.image || {};
+      if (image.url) {
+        sections.push(`<div class="th-vision-image"><a class="th-browser-shot" href="${esc(safeUrl(image.url))}" target="_blank" rel="noreferrer"><img src="${esc(safeUrl(image.url))}" alt="视觉检查图片" loading="lazy"></a><div class="th-vision-meta">${esc(image.source_root || "")} · ${esc(image.source_path || image.path || "")}${image.width && image.height ? ` · ${num(image.width)}×${num(image.height)}` : ""}</div></div>`);
+      }
+      if (visionResult.summary) {
+        sections.push(`<p class="th-vision-summary">${esc(visionResult.summary)}</p>`);
+      }
+      const answers = Array.isArray(visionResult.answers) ? visionResult.answers : [];
+      if (answers.length) {
+        const rows = answers.map(entry => `<div class="th-vision-answer"><span class="q">${esc(entry.question || "")}</span><span class="a">${esc(entry.answer || "—")}</span><span class="c">${entry.confidence ? `${num(entry.confidence)}%` : "—"}</span></div>`).join("");
+        sections.push(`<div class="th-vision-answers" role="group" aria-label="视觉问答">${rows}</div>`);
+      }
+      const usage = visionResult.usage || {};
+      const provider = visionResult.provider || {};
+      const meta = [
+        provider.model ? `模型 ${provider.model}` : "",
+        usage.total_tokens ? `${num(usage.total_tokens)} tokens` : "",
+        usage.cost_microusd !== undefined ? `${num(usage.cost_microusd)} µUSD` : "",
+        visionResult.latency_ms !== undefined ? `${num(visionResult.latency_ms)} ms` : "",
+      ].filter(Boolean).join(" · ");
+      if (meta) sections.push(`<div class="th-vision-foot">${esc(meta)}</div>`);
+    }
   }
   if (item.detailHtml) sections.push(`<div class="th-tool-detail">${item.detailHtml}</div>`);
   if (!sections.length && item.message) sections.push(`<p class="th-note">${esc(item.message)}</p>`);

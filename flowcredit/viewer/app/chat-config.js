@@ -49,7 +49,25 @@ export function createChatConfig(deps) {
     ["supports_effort", "支持思考强度（1/0）", "0"],
   ];
   const ADD_DEFAULTS = Object.fromEntries(ADD_FIELDS.map(([name, , placeholder]) => [name, placeholder]));
-  const RESERVED_PROVIDER_KEYS = ["mock", "kimi", "deepseek", "local"];
+  const RESERVED_PROVIDER_KEYS = ["mock", "kimi", "deepseek", "local", "vision"];
+
+  /* 视觉模型不是对话模型：单独一块配置，不出现在模型菜单里。
+     端点、模型、价格、图片上限都归操作员；运行时只读这份配置。 */
+  const VISION_FIELDS = [
+    ["base_url", "端点（OpenAI 兼容）", "https://api.moonshot.cn/v1"],
+    ["model", "视觉模型", "moonshot-v1-8k-vision-preview"],
+    ["api_key", "API Key", ""],
+    ["input_price_microusd_per_mtok", "输入价 µUSD/MTok", ""],
+    ["output_price_microusd_per_mtok", "输出价 µUSD/MTok", ""],
+    ["price_as_of", "价格日期（YYYY-MM-DD / not-applicable）", ""],
+    ["price_source", "价格来源", "operator-declared"],
+    ["max_completion_tokens", "最大补全 tokens", "1024"],
+    ["timeout_seconds", "超时（秒）", "120"],
+    ["max_image_bytes", "图片上限（字节）", "10485760"],
+    ["max_image_pixels", "像素上限", "4000000"],
+    ["detail", "细节级别 low/high/auto", "high"],
+    ["json_mode", "严格 JSON（1/0）", "1"],
+  ];
 
   function fieldsForProvider(provider) {
     if (CHATCFG_FIELDS[provider]) return CHATCFG_FIELDS[provider];
@@ -186,7 +204,25 @@ export function createChatConfig(deps) {
     };
     const customKeys = Object.keys(providers).filter(isCustomProvider);
     const addCard = `<div class="chatcfg-card chatcfg-add" data-chatcfg-add-card><div class="chatcfg-card-head"><b>添加自定义端点</b></div><p class="chatcfg-scope">OpenAI 兼容端点：操作员显式信任边界；保存到本机 chat-config.json，与对话、委托运行共用。</p><div class="chatcfg-grid">${ADD_FIELDS.map(([name, label]) => `<label class="chatcfg-field"><span>${esc(label)}</span><input id="chatcfg-add-${esc(name)}" type="${name === "api_key" ? "password" : "text"}" value="${esc(ADD_DEFAULTS[name])}" autocomplete="off" spellcheck="false"></label>`).join("")}</div><div class="chatcfg-actions"><button type="button" class="chat-act strong" data-chatcfg-add>添加端点</button><span class="chatcfg-note">Key、Base URL、模型必填；免费端点保持 0 价格 + not-applicable / operator-declared</span></div></div>`;
+    const vision = (chatConfig && chatConfig.vision) || {};
+    const visionReady = !!(vision.base_url && vision.model && vision.price_as_of);
+    const visionStatus = visionReady
+      ? `<span class="chatcfg-status ok">已配置 · ${esc(vision.model)}</span>`
+      : `<span class="chatcfg-status bad">未配置 · 视觉工具不会注册</span>`;
+    const visionInputs = VISION_FIELDS.map(([name, label, placeholder]) => {
+      const value = name === "api_key" ? "" : String(vision[name] ?? "");
+      const hint = name === "api_key"
+        ? (vision.api_key_set ? `已保存 ${esc(vision.api_key_masked || "")} · 留空保持不变` : "未设置（本地端点可留空）")
+        : "";
+      return `<label class="chatcfg-field"><span>${esc(label)}${hint ? `<i>${hint}</i>` : ""}</span><input id="chatcfg-vision-${esc(name)}" type="${name === "api_key" ? "password" : "text"}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"></label>`;
+    }).join("");
+    const visionActions = `<button type="button" class="chat-act strong" data-chatcfg-save="vision">保存</button>`
+      + `<button type="button" class="chat-act" data-chatcfg-test="vision">测试连接</button>`
+      + `${vision.api_key_set ? `<button type="button" class="chat-act" data-chatcfg-clearkey="vision">清除密钥</button>` : ""}`
+      + `${visionReady ? `<button type="button" class="chat-act" data-chatcfg-vision-delete>删除配置</button>` : ""}`;
+    const visionCard = `<div class="chatcfg-card" data-chatcfg-card="vision"><div class="chatcfg-card-head"><b>视觉模型</b>${visionStatus}</div><p class="chatcfg-scope">vision_inspect 的独立后端：截图只在这个开关打开时发送到该端点；价格必填，按调用计入 run 预算。</p><div class="chatcfg-grid">${visionInputs}</div><div class="chatcfg-actions">${visionActions}<span class="chatcfg-note">留空保存 = 清除该项；测试连接会发送一张 64×64 测试图</span></div></div>`;
     cardsSlot.innerHTML = sourceLine
+      + visionCard
       + Object.entries(CHATCFG_FIELDS).map(([provider, fields]) => cardHtml(provider, fields)).join("")
       + customKeys.map(provider => cardHtml(provider, fieldsForProvider(provider))).join("")
       + addCard;
@@ -211,7 +247,9 @@ export function createChatConfig(deps) {
   }
 
   async function saveChatConfig(provider) {
-    const fields = CHATCFG_FIELDS[provider] || (isCustomProvider(provider) ? fieldsForProvider(provider) : null);
+    const fields = provider === "vision"
+      ? VISION_FIELDS
+      : (CHATCFG_FIELDS[provider] || (isCustomProvider(provider) ? fieldsForProvider(provider) : null));
     if (!provider || !fields) return;
     const values = {};
     for (const [name] of fields) {
@@ -301,9 +339,48 @@ export function createChatConfig(deps) {
     } catch (error) { toast("设置失败：" + error.message); }
   }
 
+  async function testChatConfig(provider = "vision") {
+    try {
+      if (provider === "vision") {
+        const values = {};
+        for (const [name] of VISION_FIELDS) {
+          const input = document.getElementById(`chatcfg-vision-${name}`);
+          if (!input) continue;
+          const value = String(input.value || "").trim();
+          if (name === "api_key" && !value) continue;
+          values[name] = value;
+        }
+        await postConfig({ provider: "vision", values });
+      }
+      const response = await fetch("/api/settings/model-config/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        toast(`测试失败：${data.message || data.error || `HTTP ${response.status}`}`);
+        return false;
+      }
+      const answer = data.answer ? ` · 回答 ${data.answer}` : "";
+      toast(`连接成功 · ${data.model || provider} · ${num(data.latency_ms || 0)} ms${answer}`);
+      renderChatConfig(true);
+      return true;
+    } catch (error) { toast("测试失败：" + error.message); return false; }
+  }
+
+  async function deleteVisionConfig() {
+    try {
+      await postConfig({ provider: "vision", delete_provider: true });
+      renderChatConfig(true);
+      toast("视觉模型配置已删除");
+    } catch (error) { toast("删除失败：" + error.message); }
+  }
+
   return {
     adoptDefaultChatModel, loadChatModels, renderChatModelMenu, syncChatConfig,
     renderChatConfig, saveChatConfig, clearChatConfigKey, setDefaultChatModel,
     addChatConfigProvider, deleteChatConfigProvider,
+    testChatConfig, deleteVisionConfig,
   };
 }

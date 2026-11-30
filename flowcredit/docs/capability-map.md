@@ -12,6 +12,7 @@
 | 工具调用与参数校验 | `tools/registry.py` + `tools/base.py`:声明式 schema,未知键拒绝而非忽略 | `python -m unittest tests.test_security` |
 | 权限与最小授权 | `runtime/permissions.py` 五道检查(注册表/任务范围/授权/效果分级/参数),单一咽喉点 | `python demo.py tool-denied` |
 | 会话级 computer use | `tools/general/computer.py`(主机策略/会话/证据)+ `viewer/computer_sidecar.py`(AX/pyobjc)+ `viewer/browser_external.mjs`(独立 Playwright profile):默认关闭、一次批准、App/域名白名单、安全字段涂黑、坐标/破坏性门控 | `PYTHONPATH=src:viewer python3 -m unittest tests.test_computer_tool` |
+| 视觉观察（多模态感知） | `providers/vision.py` + `tools/general/vision.py`:OpenAI 兼容视觉端点、`vision_inspect` 类型化问答、路径狱、证据副本、预算预留/结算与 `vision_called` 审计事件;默认关闭,视觉答案只是观察 | `PYTHONPATH=src python3 -m unittest tests.test_vision_provider tests.test_vision_tool tests.test_vision_settings` |
 | 上下文与记忆管理 | `memory/context.py`:派生而非累积,观测压缩成决策字段 | 读 `state()` 与 `_summarise()` |
 | 失败处理与未知结果 | `runtime/harness.py`:结果未知不重试,凭签名收据对账;四值词汇表禁止把 FAIL 当"不存在" | `python demo.py unknown` |
 | 成本控制 | `runtime/budget.py` 四维硬预算,发送前扣减(事务级 CAS,并发不可双过) | `python demo.py budget` |

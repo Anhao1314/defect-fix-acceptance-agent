@@ -67,6 +67,7 @@ def build_general_tools(
     repair_policy: bool = False,
     scaffolded_paths: tuple[str, ...] = (),
     computer: Any = None,
+    vision: Any = None,
     knowledge_sources: list[KnowledgeSource] | tuple[KnowledgeSource, ...] = (),
     coding_contract: dict[str, Any] | None = None,
     browser_backend: str | None = None,
@@ -1287,6 +1288,10 @@ def build_general_tools(
         from .computer import build_computer_tools
 
         tools.extend(build_computer_tools(computer))
+    if vision is not None:
+        from .vision import build_vision_tools
+
+        tools.extend(build_vision_tools(vision))
     if knowledge_index is not None:
         tools.append(ToolSpec(
             name="search_knowledge",

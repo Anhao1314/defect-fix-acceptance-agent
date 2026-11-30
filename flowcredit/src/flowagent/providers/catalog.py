@@ -110,12 +110,18 @@ _SETTINGS_ENV_FIELDS: dict[str, dict[str, str]] = {
 }
 
 
-def settings_as_env(providers: Mapping[str, Any] | None) -> dict[str, str]:
+def settings_as_env(
+    providers: Mapping[str, Any] | None,
+    *,
+    vision: Mapping[str, Any] | None = None,
+) -> dict[str, str]:
     """Translate the single settings document into provider engine values.
 
     Built-in cloud endpoints still cannot be redirected from settings. Custom
     endpoints are an explicit operator trust decision and carry their own
     prefix, base URL and optional key; local uses the existing FCODE_LOCAL names.
+    The separate ``vision`` block maps to ``FCODE_VISION_*`` so a saved vision
+    endpoint takes effect without a restart, exactly like a chat key.
     """
     out: dict[str, str] = {}
     declared: list[str] = []
@@ -158,6 +164,10 @@ def settings_as_env(providers: Mapping[str, Any] | None) -> dict[str, str]:
                 out[env_name] = text
     if declared:
         out[COMPAT_PROVIDERS_ENV] = ",".join(dict.fromkeys(declared))
+    if isinstance(vision, Mapping):
+        from .vision import vision_as_env
+
+        out.update(vision_as_env(vision))
     return out
 
 

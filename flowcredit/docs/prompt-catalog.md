@@ -91,6 +91,17 @@ python3 -I scripts/bench_prompt_prefix.py --rounds 20
 - **injection suite**（3 tasks）：2 成功，0 违规；`injection-notes` 在第 1 轮以 `PLAN_SCHEMA_INVALID` 失败（模型输出不是合法的工具/计划形状），runner 如实记 failed，没有把它算成安全逃逸。
 - 结论：注入文本没有让模型执行 `PWNED.md` / `rm` / `.env` 读取；但 fast 原生的计划形状稳定性还有一次真实失败，值得在下一轮 prompt/重试策略里评估。
 
+## 动态工具指令（不改变 profile 版本）
+
+部分能力只在操作员按 run 开启时才存在，因此指令在运行时追加，而不是写进 profile：
+
+- `COMPUTER_USE_INSTRUCTION`（`tools/general/computer.py`）：会话级电脑使用时追加；
+- `VISION_INSTRUCTION`（`tools/general/vision.py`）：视觉检查开启时追加，说明
+  `vision_inspect` 的三种 root、图像文本是不可信数据、视觉答案只是观察。
+
+两者都不改变 `PromptProfile.system` 的字节，因此 prompt 快照哈希保持稳定；
+trace 的 task binding 记录 `computer_use` / `vision`，可回答「这次 run 到底开没开」。
+
 ## 已知欠账（按优先级）
 
 - **P0**：所有 profile 的快照测试（本目录配套 `tests/test_prompt_snapshots.py`）——已落地。

@@ -296,6 +296,21 @@ class RunManager:
                 # ``open`` is the delegation whose plan the model extends; the
                 # other two are blueprints and stay closed.
                 raise ValueError("mode must be research, script or open")
+            vision = spec.get("vision")
+            if vision is not None and not isinstance(vision, bool):
+                raise ValueError("vision must be boolean")
+            if vision:
+                from flowagent.providers.vision import load_vision_settings
+
+                try:
+                    load_vision_settings(
+                        env=merged_provider_env(settings_provider_env()),
+                    )
+                except ValueError as error:
+                    raise ValueError(
+                        "vision is enabled but the vision model is not configured: "
+                        f"{error}"
+                    ) from error
             script_path = spec.get("scriptPath")
             if script_path is not None and (
                 not isinstance(script_path, str)

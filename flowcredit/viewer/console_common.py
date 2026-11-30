@@ -233,7 +233,9 @@ def settings_provider_env() -> dict[str, str]:
         config = load_chat_config(CHAT_CONFIG_PATH)
     except Exception:  # noqa: BLE001 — a damaged settings file must not empty the menu
         return {}
-    return settings_as_env((config.get("providers") or {}))
+    return settings_as_env(
+        (config.get("providers") or {}), vision=config.get("vision"),
+    )
 
 
 def merged_provider_env(settings_env: dict | None = None) -> dict:
