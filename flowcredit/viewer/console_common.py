@@ -7,6 +7,7 @@ helpers can be unit-tested and imported without constructing a server.
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -56,7 +57,39 @@ def app_config_dir() -> Path:
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "fcode"
     base.mkdir(parents=True, exist_ok=True)
+    _migrate_legacy_config(base)
     return base
+
+
+def _migrate_legacy_config(base: Path) -> None:
+    """One-time migration from the pre-rename config directory.
+
+    Renaming the product must not orphan the operator's saved providers —
+    API keys, prices and the default model all live in ``chat-config.json``.
+    The legacy directory is read once: files are copied into the new location
+    with owner-only mode, existing files are never overwritten, and nothing is
+    ever echoed.
+    """
+    legacy: Path | None = None
+    if sys.platform == "darwin":
+        legacy = Path.home() / "Library" / "Application Support" / "FCode"
+    elif os.name == "nt":
+        legacy = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "FCode"
+    if legacy is None or not legacy.is_dir():
+        return
+    for relative in ("chat-config.json", "config"):
+        source = legacy / relative
+        target = base / relative
+        if not source.exists() or target.exists():
+            continue
+        try:
+            if source.is_dir():
+                shutil.copytree(source, target)
+            else:
+                shutil.copy2(source, target)
+                os.chmod(target, 0o600)
+        except OSError:
+            continue
 
 
 CHAT_CONFIG_PATH = app_config_dir() / "chat-config.json"
