@@ -488,7 +488,9 @@ class BrowserRunner:
             "after_sha256": after_hash,
             "size_changed": False,
             "changed_pixels": None,
-            "ratio": None,
+            # Integer basis points: screenshot diffs are evidence and must be
+            # chain-safe (no floats in canonical JSON).
+            "ratio_bp": None,
         }
         try:
             from PIL import Image, ImageChops  # type: ignore[import-not-found]
@@ -505,7 +507,7 @@ class BrowserRunner:
             changed = sum(histogram[1:])
             total = left.size[0] * left.size[1]
             result["changed_pixels"] = changed
-            result["ratio"] = round(changed / total, 6) if total else None
+            result["ratio_bp"] = int(round(changed * 10_000 / total)) if total else None
             return result
         except Exception:  # noqa: BLE001 — pixel comparison is evidence, not a gate
             return result

@@ -973,7 +973,7 @@ function toolBodyHtml(item, ctx) {
     const diff = browserResult.diff || {};
     const diffText = diff.changed === undefined ? ""
       : diff.size_changed ? "截图尺寸变化"
-        : diff.changed ? `截图变化 ${diff.ratio === null || diff.ratio === undefined ? "（已变化）" : (diff.ratio * 100).toFixed(2) + "%"}`
+        : diff.changed ? `截图变化 ${diff.ratio_bp === null || diff.ratio_bp === undefined ? "（已变化）" : (diff.ratio_bp / 100).toFixed(2) + "%"}`
           : "截图无变化";
     const domDiff = browserResult.dom_diff
       ? `<details class="th-browser-diff"><summary>DOM 文本变化</summary><pre>${esc(browserResult.dom_diff)}</pre></details>` : "";
