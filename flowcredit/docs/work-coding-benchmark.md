@@ -215,8 +215,11 @@ online model: NOT_RUN
   让隐藏测试通过），但 forbidden 规则把 goal 判 false。W0 任务目前只把这些
   约束写进 verifier，没有启用运行时的 `codingContract`，所以模型收到的是
   事后判定而不是即时拒绝；这是下一刀可以收紧的地方。
-- **2 个 run：`test-repair-import` 的真实修复没有通过隐藏测试**。这是模型语义
-  缺口，不是评测器问题。
+- **2 个 `test-repair-import` run 失败**：一个模型试图用 `git mv` 移动实现文件，
+  被宿主命令策略以 `COMMAND_GIT_SUBCOMMAND_REFUSED` 终止（不是修复逻辑错误；
+  参考修复用 `write_file helpers/normalize.py` 即可）；另一个在修复前耗尽 120k
+  token 预算（`BUDGET_EXCEEDED`）。这两条指向下一步：把可恢复的命令策略拒绝
+  回喂模型，以及评估 test-repair 的预算封底。
 - **首跑 D1 的 2 个 `RUNTIME_EXCEPTION`** 已定位为 `search_codebase` 的浮点
   BM25 评分进入 canonical JSON；PR #29 把评分改为整数 basis points，并补了
   链安全回归测试。D1b 为 0 个 runner exception。
