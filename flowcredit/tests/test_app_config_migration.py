@@ -23,6 +23,10 @@ sys.path.insert(0, str(ROOT / "viewer"))
 import console_common  # noqa: E402
 
 
+@unittest.skipUnless(
+    sys.platform == "darwin" or os.name == "nt",
+    "the legacy config directory only exists on macOS/Windows; Linux kept ~/.config/fcode",
+)
 class ConfigMigrationTests(unittest.TestCase):
     def _legacy_dir(self, home: pathlib.Path) -> pathlib.Path:
         legacy = home / "Library" / "Application Support" / "FCode"
