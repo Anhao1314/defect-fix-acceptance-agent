@@ -314,6 +314,7 @@ let fastMode = (() => {
   try { return localStorage.getItem("fa.fastMode") !== "0"; } catch { return true; }
 })();
 let computerUseMode = false; // 会话级：刷新即回默认关，避免"上次开了这次默认开"
+let visionMode = false; // 会话级：截图发送到视觉模型属于出口，默认关
 
 function setFastMode(on) {
   fastMode = on;
@@ -1698,6 +1699,7 @@ const {
   setModelBudget: value => { modelBudget = value; },
   getFastMode: () => fastMode,
   getComputerUseMode: () => computerUseMode,
+  getVisionMode: () => visionMode,
   getSettingsOpen: () => settingsOpen,
   closeSettingsPage: (...a) => closeSettingsPage(...a),
   leaveChat: (...args) => leaveChat(...args),
@@ -2197,6 +2199,8 @@ const {
   setFastMode,
   getComputerUseMode: () => computerUseMode,
   setComputerUseMode: value => { computerUseMode = value; },
+  getVisionMode: () => visionMode,
+  setVisionMode: value => { visionMode = value; },
   getChatModels: () => chatModels,
   fetchImpl: (...args) => fetch(...args),
 });
@@ -2832,6 +2836,8 @@ const {
   setDefaultChatModel: (...a) => setDefaultChatModel(...a),
   addChatConfigProvider: (...a) => addChatConfigProvider(...a),
   deleteChatConfigProvider: (...a) => deleteChatConfigProvider(...a),
+  testChatConfig: (...a) => testChatConfig(...a),
+  deleteVisionConfig: (...a) => deleteVisionConfig(...a),
   clearPromptHistory: () => { promptHistory.length = 0; historyIndex = -1; },
   fetchImpl: (...args) => fetch(...args),
 });
@@ -4417,6 +4423,7 @@ const {
   adoptDefaultChatModel, loadChatModels, renderChatModelMenu, syncChatConfig,
   renderChatConfig, saveChatConfig, clearChatConfigKey, setDefaultChatModel,
   addChatConfigProvider, deleteChatConfigProvider,
+  testChatConfig, deleteVisionConfig,
 } = createChatConfig({
   esc, num, chat, chatModelChoice, saveChatModelChoice, paintModelBadge, toast,
   adoptDefaultWorkModel,
@@ -4614,6 +4621,7 @@ function renderAddMenu() {
       budget: `${Number(budget.maxCalls || 0)} calls · ${num(budget.maxCostMicrousd || 0)} µ`,
       fast: fastMode,
       computer: computerUseMode,
+      vision: visionMode,
     });
   }
   menu.hidden = false;
@@ -5029,7 +5037,7 @@ function bindComposer() {
      所以用事件委托而不是按钮直绑；状态本体在 app 侧，重渲染不会丢。 */
   const handleModeToggle = event => {
     const row = event.target instanceof Element
-      ? event.target.closest("#fast-btn, #computer-btn") : null;
+      ? event.target.closest("#fast-btn, #computer-btn, #vision-btn") : null;
     if (!row) return;
     // 重绘必须推迟到本一次点击事件走完：同步 innerHTML 重建会让正在冒泡的
     // event.target 变成游离节点，document 层的 outside-click 会误判为
@@ -5049,12 +5057,21 @@ function bindComposer() {
         : "Fast 已关：恢复逐步审批与单动作");
       return;
     }
-    const next = !computerUseMode;
-    computerUseMode = next;
+    if (row.id === "computer-btn") {
+      const next = !computerUseMode;
+      computerUseMode = next;
+      repaint();
+      toast(next
+        ? "电脑使用已开启：模型仍需先申请范围，由你批准会话"
+        : "电脑使用已关闭：新任务不会注册 computer 工具");
+      return;
+    }
+    const visionNext = !visionMode;
+    visionMode = visionNext;
     repaint();
-    toast(next
-      ? "电脑使用已开启：模型仍需先申请范围，由你批准会话"
-      : "电脑使用已关闭：新任务不会注册 computer 工具");
+    toast(visionNext
+      ? "视觉检查已开启：截图会发送到设置页配置的视觉模型，按图计费"
+      : "视觉检查已关闭：新任务不会注册 vision_inspect");
   };
   document.getElementById("attach-panel")?.addEventListener("click", handleModeToggle);
   document.getElementById("composer-add-menu")?.addEventListener("click", handleModeToggle);

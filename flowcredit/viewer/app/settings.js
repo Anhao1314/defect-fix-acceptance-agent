@@ -279,6 +279,10 @@ export function createSettings(deps) {
       if (save) { d.saveChatConfig(save.dataset.chatcfgSave); return; }
       const clearKey = target.closest("[data-chatcfg-clearkey]");
       if (clearKey) { d.clearChatConfigKey(clearKey.dataset.chatcfgClearkey); return; }
+      const testConfig = target.closest("[data-chatcfg-test]");
+      if (testConfig) { d.testChatConfig(testConfig.dataset.chatcfgTest); return; }
+      const visionDelete = target.closest("[data-chatcfg-vision-delete]");
+      if (visionDelete) { d.deleteVisionConfig(); return; }
       const defaultPick = target.closest("[data-chatcfg-default]");
       if (defaultPick && !defaultPick.disabled) { d.setDefaultChatModel(defaultPick.dataset.chatcfgDefault); return; }
       const addProvider = target.closest("[data-chatcfg-add]");

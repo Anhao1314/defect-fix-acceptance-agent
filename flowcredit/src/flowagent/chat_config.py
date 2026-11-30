@@ -457,8 +457,19 @@ def redact_chat_config(config: dict[str, Any]) -> dict[str, Any]:
         shown["api_key_set"] = bool(api_key)
         shown["api_key_masked"] = (api_key[:3] + "…" + api_key[-4:]) if len(api_key) > 8 else ("已设置" if api_key else "")
         providers[key] = shown
-    return {
+    result: dict[str, Any] = {
         "version": CHAT_CONFIG_VERSION,
         "providers": providers,
         "default_model": config.get("default_model", "mock"),
     }
+    vision = config.get("vision")
+    if isinstance(vision, dict):
+        shown = {name: value for name, value in vision.items() if name != "api_key"}
+        api_key = str(vision.get("api_key") or "")
+        shown["api_key_set"] = bool(api_key)
+        shown["api_key_masked"] = (
+            (api_key[:3] + "…" + api_key[-4:]) if len(api_key) > 8
+            else ("已设置" if api_key else "")
+        )
+        result["vision"] = shown
+    return result

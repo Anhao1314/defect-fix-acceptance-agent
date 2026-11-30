@@ -122,6 +122,17 @@ REA 制品审计走 `python3 audit.py --adapter rea <artifact>`；审计台在�
 
 详见 [Computer Use](flowcredit/docs/computer-use.md)。
 
+## 视觉检查：让 Agent 看见自己产出的页面
+
+`vision_inspect` 把浏览器/电脑截图或工作区图片发给操作员配置的 OpenAI 兼容视觉模型（Kimi/Qwen-VL/GLM-4V/本地均可），拿回 summary + 类型化答案（yes/no、choice、score、free）：
+
+- **默认关闭**：只有操作员在本次 run 显式开启才会发送截图，开启即表示接受图片出口；
+- 一次调用占 1 次 model call + 1 次 tool read，价格必填、调用前预留、响应后结算；
+- 图片只存 `<run>/vision` 证据副本，链上只有路径、哈希、尺寸与整数开销；
+- 视觉答案是观察，不是验收结论；路径狱、提示注入防线与失败码全部在宿主侧。
+
+详见 [Vision](flowcredit/docs/vision.md)。
+
 ## 快速开始
 
 需要 **Python 3.11+**。离线演示零第三方依赖、零配置，不需要 API key。
@@ -189,9 +200,10 @@ archive/           v1 Node 原型（NO_GO 负结果，不参与 CI）
 ## 诚实的边界
 
 - FCode 是治理较强的 Runtime，不是产品级多 Agent 集群。
-- 动效门检查契约、几何与构图，不等于审美判断；视觉 critic 仍是 advisory。
-- 本地工具与命令具有应用层约束，但不构成操作系统级安全沙箱。
+- 动效门检查契约、几何与构图，不等于审美判断；`vision_inspect` 提供的是可审计的观察证据，仍是 advisory。
 - Computer Use 当前仅支持 macOS 桌面与独立外部浏览器 profile，默认关闭。
+- 本地工具与命令具有应用层约束，但不构成操作系统级安全沙箱。
+- 视觉检查是工具级多模态：主模型仍不直接收图，图片上传/原生图像输入尚未接入。
 - REA 审计当前以静态事实为主；动态探针全量与容器级隔离仍在路线图。
 - Chat 回答拥有事件链与收据，不代表每个回答都经过领域 verifier 验证。
 - 恢复覆盖当前工作区、事件与收据对账，不能恢复任意外部副作用。
@@ -207,6 +219,7 @@ archive/           v1 Node 原型（NO_GO 负结果，不参与 CI）
 | [Capability Runtime](flowcredit/docs/capabilities.md) | 阶段机、动作门、预算语义与构图回滚 |
 | [Work 模式](flowcredit/docs/work-mode.md) | 对话分流、实时线程、项目与运行控制 |
 | [Computer Use](flowcredit/docs/computer-use.md) | 会话级权限、桌面与浏览器控制、证据链 |
+| [Vision](flowcredit/docs/vision.md) | 视觉检查、类型化问答、证据/预算与安全边界 |
 | [任务基准](flowcredit/docs/runtime-benchmark.md) | 版本化任务、独立 verifier、指标与证据 |
 | [审计方法论](flowcredit/docs/audit-methodology.md) | AGI 分类法、证据模型与交互方式 |
 | [能力图谱](flowcredit/docs/capability-map.md) | 逐条可复现的能力与测试口径 |

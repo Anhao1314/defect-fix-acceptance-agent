@@ -87,6 +87,7 @@ class GeneralWorld:
         budget_channel: Any = None,
         motion_probe: Any = None,
         computer: Any = None,
+        vision: Any = None,
         knowledge_sources: list[Any] | tuple[Any, ...] = (),
         coding_contract: Any = None,
     ) -> None:
@@ -139,6 +140,10 @@ class GeneralWorld:
         #: Session-scoped computer use (desktop/external browser). None means
         #: this run did not opt in, so the tools are not registered at all.
         self.computer = computer
+        #: Run-scoped visual inspection. None means the operator did not enable
+        #: vision for this run (or no endpoint is configured), so neither the
+        #: tool nor its instruction is advertised.
+        self.vision = vision
         #: Host-configured knowledge roots (policy docs, runbooks, specs).
         #: Empty means the `search_knowledge` tool is not registered at all.
         self.knowledge_sources = list(knowledge_sources or [])
@@ -243,6 +248,7 @@ class GeneralWorld:
             repair_policy=repair,
             scaffolded_paths=scaffolded,
             computer=self.computer,
+            vision=self.vision,
             knowledge_sources=self.knowledge_sources,
             coding_contract=self.coding_contract,
         )

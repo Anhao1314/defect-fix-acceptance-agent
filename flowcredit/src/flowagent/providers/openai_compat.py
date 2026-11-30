@@ -736,12 +736,14 @@ class CompatClient:
         reasoning_effort: str | None,
         json_mode: bool | None,
         stream: bool,
+        images: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """The wire body for one call. Identical bytes for the buffered path.
 
-        The streaming path adds ``stream_options`` so usage survives the
-        stream: without it the endpoint may omit the usage chunk entirely and
-        the budget ledger would lose its actual-cost settlement.
+        ``images`` is an optional list of OpenAI content parts. Text-only
+        callers pass nothing and the user message stays a plain string, byte
+        for byte. A vision call passes ``image_url`` parts; the image bytes are
+        neither logged nor hashed here, they only ride the HTTP body.
         """
         budget = (
             self.max_completion_tokens if max_completion_tokens is None
@@ -749,11 +751,17 @@ class CompatClient:
         )
         if budget <= 0:
             raise ValueError("max_completion_tokens override must be positive")
+        user_content: Any = user
+        if images:
+            user_content = [
+                {"type": "text", "text": user},
+                *images,
+            ]
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                {"role": "user", "content": user_content},
             ],
             self.completion_field: budget,
             "stream": stream,
@@ -807,12 +815,13 @@ class CompatClient:
         max_completion_tokens: int | None = None,
         reasoning_effort: str | None = None,
         json_mode: bool | None = None,
+        images: list[dict[str, Any]] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any], str]:
         body = self._build_body(
             system, user, tools=tools, tool_choice=tool_choice,
             max_completion_tokens=max_completion_tokens,
             reasoning_effort=reasoning_effort, json_mode=json_mode,
-            stream=self.stream,
+            stream=self.stream, images=images,
         )
         if self.stream:
             return self._post_stream(body)

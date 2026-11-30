@@ -371,6 +371,24 @@ CREATE TABLE IF NOT EXISTS chat_thread_meta (
         if key == "mock":
             return {"ok": True, "provider": "mock", "model": "offline-mock",
                     "reply": "mock", "note": "offline provider needs no network"}
+        if key == "vision":
+            try:
+                from .providers.catalog import merged_env, settings_as_env
+                from .providers.vision import VisionClient, load_vision_settings
+
+                env = merged_env(settings_as_env(
+                    self._config.get("providers") or {},
+                    vision=self._config.get("vision"),
+                ))
+                settings = load_vision_settings(env=env)
+                return VisionClient(settings).ping()
+            except (ValueError, AgentError) as error:
+                return {
+                    "ok": False,
+                    "provider": "vision",
+                    "code": getattr(error, "code", "VISION_CONFIG_INVALID"),
+                    "message": str(getattr(error, "message", error))[:500],
+                }
         try:
             config = resolve_chat_provider(key, self._overrides_for(key))
             if not config.remote:
@@ -458,7 +476,10 @@ CREATE TABLE IF NOT EXISTS chat_thread_meta (
             settings_as_env,
         )
 
-        env = merged_env(settings_as_env(self._config.get("providers") or {}))
+        env = merged_env(settings_as_env(
+            self._config.get("providers") or {},
+            vision=self._config.get("vision"),
+        ))
         endpoint = env.get("FCODE_LOCAL_ENDPOINT", "").strip() or None
         entries = provider_catalog(
             env=env,
@@ -491,6 +512,8 @@ CREATE TABLE IF NOT EXISTS chat_thread_meta (
         or logs — and it lives outside the repository.
         """
         provider = provider.strip().lower() if provider is not None else None
+        if provider == "vision":
+            return self._update_vision_config(values, delete=delete_provider)
         custom_provider = is_custom_provider_key(provider)
         if provider is not None and provider not in CONFIGURABLE_PROVIDERS and not custom_provider:
             raise AgentError(
@@ -632,6 +655,9 @@ CREATE TABLE IF NOT EXISTS chat_thread_meta (
                     else:
                         providers.pop(provider, None)
             config = {"version": CHAT_CONFIG_VERSION, "providers": providers}
+            vision_block = self._config.get("vision")
+            if isinstance(vision_block, dict) and vision_block:
+                config["vision"] = dict(vision_block)
             if default_model is not None:
                 normalized_default = default_model.strip().lower()
                 known = set(CHAT_PROVIDER_KEYS) | set(providers) | {
@@ -645,6 +671,119 @@ CREATE TABLE IF NOT EXISTS chat_thread_meta (
             elif delete_provider and self._config.get("default_model") == provider:
                 config["default_model"] = "mock"
             elif self._config.get("default_model"):
+                config["default_model"] = self._config["default_model"]
+            self._config = config
+            save_chat_config(self._config_path, config)
+            self._config_loaded_at = time.time()
+            self._config_mtime_ns = self._config_mtime_ns_on_disk()
+        return self.config_snapshot()
+
+    #: Fields the vision settings card may write. Deliberately a separate
+    #: top-level block: a vision endpoint is not a chat model and must never
+    #: appear in the model menu.
+    _VISION_FIELDS = {
+        "api_key", "base_url", "model",
+        "input_price_microusd_per_mtok", "output_price_microusd_per_mtok",
+        "price_as_of", "price_source",
+        "max_completion_tokens", "timeout_seconds",
+        "max_image_bytes", "max_image_pixels", "json_mode", "detail",
+    }
+
+    def _update_vision_config(
+        self,
+        values: dict[str, Any] | None,
+        *,
+        delete: bool = False,
+    ) -> dict[str, Any]:
+        """Validate and persist the ``vision`` block; empty string clears a field."""
+        from urllib.parse import urlsplit
+
+        clean: dict[str, str] = {}
+        if not delete:
+            if not isinstance(values, dict):
+                raise AgentError("CHAT_CONFIG_INVALID", "values must be an object")
+            for name, raw in values.items():
+                if name not in self._VISION_FIELDS:
+                    raise AgentError("CHAT_CONFIG_INVALID", f"unknown field {name!r}")
+                text = "" if raw is None else str(raw).strip()
+                if text == "":
+                    clean[name] = ""
+                    continue
+                if name == "base_url":
+                    parsed = urlsplit(text)
+                    host = (parsed.hostname or "").lower()
+                    loopback = host in ("localhost", "127.0.0.1", "::1")
+                    if parsed.scheme != "https" and not (
+                        parsed.scheme == "http" and loopback
+                    ):
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID",
+                            "base_url must use https, or http only for a loopback host",
+                        )
+                if name == "model" and len(text) > 120:
+                    raise AgentError("CHAT_CONFIG_INVALID", "model name is too long")
+                if name == "api_key" and len(text) > 300:
+                    raise AgentError("CHAT_CONFIG_INVALID", "api key is too long")
+                if name in ("price_as_of", "price_source") and len(text) > 120:
+                    raise AgentError("CHAT_CONFIG_INVALID", f"{name} is too long")
+                if name in (
+                    "input_price_microusd_per_mtok",
+                    "output_price_microusd_per_mtok",
+                    "max_image_bytes",
+                    "max_image_pixels",
+                ):
+                    try:
+                        number = int(text)
+                    except ValueError as error:
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID", f"{name} must be an integer",
+                        ) from error
+                    if number < 0:
+                        raise AgentError("CHAT_CONFIG_INVALID", f"{name} must be non-negative")
+                if name in ("max_completion_tokens", "timeout_seconds"):
+                    try:
+                        number = int(text)
+                    except ValueError as error:
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID", f"{name} must be an integer",
+                        ) from error
+                    if name == "max_completion_tokens" and not 1 <= number <= 8192:
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID", "max_completion_tokens must be 1..8192",
+                        )
+                    if name == "timeout_seconds" and not 5 <= number <= 600:
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID", "timeout_seconds must be 5..600",
+                        )
+                if name in ("max_image_bytes", "max_image_pixels"):
+                    limits = {
+                        "max_image_bytes": (64 * 1024, 32 * 1024 * 1024),
+                        "max_image_pixels": (65_536, 16_000_000),
+                    }[name]
+                    if not limits[0] <= int(text) <= limits[1]:
+                        raise AgentError(
+                            "CHAT_CONFIG_INVALID",
+                            f"{name} must be {limits[0]}..{limits[1]}",
+                        )
+                if name == "json_mode" and text not in ("0", "1"):
+                    raise AgentError("CHAT_CONFIG_INVALID", "json_mode must be 0 or 1")
+                if name == "detail" and text not in ("low", "high", "auto"):
+                    raise AgentError("CHAT_CONFIG_INVALID", "detail must be low, high or auto")
+                clean[name] = text
+        with self._lock:
+            self._refresh_config()
+            block = {} if delete else dict(self._config.get("vision") or {})
+            if not delete:
+                for name, value in clean.items():
+                    if value == "":
+                        block.pop(name, None)
+                    else:
+                        block[name] = value
+            providers = dict(self._config.get("providers") or {})
+            config = {"version": CHAT_CONFIG_VERSION, "providers": providers}
+            if block:
+                config["vision"] = block
+            if self._config.get("default_model"):
                 config["default_model"] = self._config["default_model"]
             self._config = config
             save_chat_config(self._config_path, config)

@@ -13,7 +13,10 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from console_common import DOMAIN_KEY, TERMINAL_STATUS, _scaled_budget_for_prices
+from console_common import (
+    BROWSER_DIR, DOMAIN_KEY, TERMINAL_STATUS, _scaled_budget_for_prices,
+    merged_provider_env, settings_provider_env,
+)
 from flowagent.runtime.budget import find_budget_request, plan_adjustment, replay_limits
 from console_budget_extension import BudgetChannel
 from console_subagents import SubagentChannel
@@ -301,6 +304,21 @@ class RunDriver:
             json.dumps(baseline, ensure_ascii=False), encoding="utf-8",
         )
 
+    def _vision_budget(self):
+        """The current task's budget, resolved when a vision call actually runs.
+
+        The world (and its tools) are built before the harness/task exist, so
+        the runtime holds this factory instead of a Budget instance.
+        """
+        harness = getattr(self, "harness", None)
+        if harness is None:
+            return None
+        try:
+            task = harness.store.load(f"task-{self.run.id}")
+        except Exception:  # noqa: BLE001 — no task yet means no vision call yet
+            return None
+        return harness.budget(task)
+
     def _build_world(self):
         kwargs = {}
         self.coding_contract = None
@@ -355,6 +373,22 @@ class RunDriver:
                     run_id=self.run.id,
                 )
                 kwargs["computer"] = self.computer
+            if (self.run.spec or {}).get("vision"):
+                from flowagent.providers.vision import load_vision_settings
+                from flowagent.tools.general.vision import VisionRuntime
+
+                vision_settings = load_vision_settings(
+                    env=merged_provider_env(settings_provider_env()),
+                )
+                self.vision = VisionRuntime(
+                    workspace_root=self.sandbox.root,
+                    browser_root=BROWSER_DIR,
+                    run_root=self.run_dir,
+                    run_id=self.run.id,
+                    settings=vision_settings,
+                    budget_factory=self._vision_budget,
+                )
+                kwargs["vision"] = self.vision
             # Host-configured knowledge roots (R1): the operator names them in
             # the environment, never the model or the run spec.
             from flowagent.tools.general.knowledge import knowledge_sources_from_env
@@ -455,6 +489,10 @@ class RunDriver:
             from flowagent.tools.general.computer import COMPUTER_USE_INSTRUCTION
 
             instruction = (instruction or "") + "\n\n" + COMPUTER_USE_INSTRUCTION
+        if getattr(self, "vision", None) is not None:
+            from flowagent.tools.general.vision import VISION_INSTRUCTION
+
+            instruction = (instruction or "") + "\n\n" + VISION_INSTRUCTION
 
         # Coding contract (W2): the enforced policy, stated to the model in the
         # same normalized form the tools and the terminal gate hold. Text only —
@@ -839,6 +877,24 @@ class RunDriver:
                 allowed_tools.extend(name for name in COMPUTER_TOOLS if name not in allowed_tools)
                 grant["allowed_tools"] = list(grant.get("allowed_tools") or []) + [
                     name for name in COMPUTER_TOOLS
+                    if name not in (grant.get("allowed_tools") or [])
+                ]
+            if getattr(self, "vision", None) is not None:
+                from flowagent.tools.general.vision import VISION_TOOLS
+
+                settings = self.vision.settings
+                binding["vision"] = {
+                    "provider": "vision",
+                    "model": settings.model,
+                    "image_policy": {
+                        "max_bytes": settings.max_image_bytes,
+                        "max_pixels": settings.max_image_pixels,
+                        "roots": ["workspace", "browser", "run"],
+                    },
+                }
+                allowed_tools.extend(name for name in VISION_TOOLS if name not in allowed_tools)
+                grant["allowed_tools"] = list(grant.get("allowed_tools") or []) + [
+                    name for name in VISION_TOOLS
                     if name not in (grant.get("allowed_tools") or [])
                 ]
             if getattr(self, "knowledge_sources", None):

@@ -39,6 +39,14 @@ export function createIntake(deps) {
       && toggle.getAttribute("aria-pressed") === "true");
   }
 
+  /** Vision is an egress decision too: same single-source pattern. */
+  function visionOn() {
+    if (typeof d.getVisionMode === "function") return !!d.getVisionMode();
+    const toggle = document.getElementById("vision-btn");
+    return !!(toggle && typeof toggle.getAttribute === "function"
+      && toggle.getAttribute("aria-pressed") === "true");
+  }
+
   function loadIntakePrefs() {
     const raw = localStorage.getItem(INTAKE_KEY);
     try {
@@ -311,6 +319,7 @@ export function createIntake(deps) {
     intake.messages = [];
     intake.spec = {};
     if (computerUseOn()) intake.spec.computerUse = true;
+    if (visionOn()) intake.spec.vision = true;
     intake.origin = extras && extras.origin ? extras.origin : null;
     intake.choices = [];
     intake.readyTask = null;
@@ -393,6 +402,7 @@ export function createIntake(deps) {
             ...intake.spec,
             approval: d.getApprovalMode(),
             ...(computerUseOn() ? { computerUse: true } : {}),
+            ...(visionOn() ? { vision: true } : {}),
           } : intake.spec,
           history: intake.messages.slice(-16),
           template: d.getTplKey() || "",

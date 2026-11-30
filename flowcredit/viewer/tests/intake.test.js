@@ -264,6 +264,20 @@ test("intakeRequest:只把显式开启的电脑使用带进 spec", async () => {
   assert.equal(on.intake.intake.spec.computerUse, true, "开关随 spec 往返保留");
 });
 
+test("intakeRequest:只把显式开启的视觉检查带进 spec", async () => {
+  const off = setup();
+  off.intake.intake.active = true;
+  await off.intake.intakeRequest("检查页面", null);
+  assert.equal("vision" in off.fetchCalls[0].body.spec, false,
+    "默认关闭:没有开关就不注册 vision_inspect");
+
+  const stateful = setup();
+  stateful.deps.getVisionMode = () => true;
+  stateful.intake.intake.active = true;
+  await stateful.intake.intakeRequest("打开页面并检查按钮是否可见", null);
+  assert.equal(stateful.fetchCalls[0].body.spec.vision, true);
+});
+
 test("intakeChoose/intakeFreeText/intakeBack:选项入链,上一步恢复快照", async () => {
   const { intake } = setup();
   intake.intake.active = true;

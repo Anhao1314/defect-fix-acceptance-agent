@@ -748,6 +748,54 @@ test("real command output is visible directly and remains escaped", () => {
   assert.match(html, /&lt;script&gt;alert/);
 });
 
+test("vision_inspect renders the evidence image and typed answers", () => {
+  const visionTrace = trace({ rounds: [round(1, {
+    tool: "vision_inspect",
+    args: { path: "shot.png", questions: ["是红色吗"] },
+    result: {
+      ok: true,
+      image: {
+        url: "/api/runs/run-1/vision-frame?path=abc.png",
+        source_root: "workspace", source_path: "shot.png",
+        width: 64, height: 64,
+      },
+      summary: "红色纯色图",
+      answers: [{ question: "是红色吗", answer: "yes", confidence: 90 }],
+      provider: { model: "fake-vl" },
+      usage: { total_tokens: 110, cost_microusd: 12 },
+      latency_ms: 320,
+    },
+  })] });
+  const tool = projectTaskThread(visionTrace, {}).items.find(item => item.kind === "tool");
+  assert.equal(toolAction("vision_inspect", { path: "shot.png" }).label, "视觉检查");
+  const html = threadItemHtml(tool);
+  assert.match(html, /vision-frame\?path=abc\.png/);
+  assert.match(html, /红色纯色图/);
+  assert.match(html, /th-vision-answer/);
+  assert.match(html, /是红色吗/);
+  assert.match(html, /90%/);
+  assert.match(html, /fake-vl/);
+  assert.match(html, /12 µUSD/);
+  assert.doesNotMatch(html, /base64/);
+});
+
+test("a refused vision check shows the reason instead of a fake image", () => {
+  const visionTrace = trace({ rounds: [round(1, {
+    tool: "vision_inspect",
+    args: { path: "../outside.png", questions: ["q"] },
+    result: {
+      ok: false,
+      reason: "path leaves the workspace root",
+      error: { code: "VISION_PATH_DENIED", message: "path leaves the workspace root" },
+    },
+  })] });
+  const tool = projectTaskThread(visionTrace, {}).items.find(item => item.kind === "tool");
+  const html = threadItemHtml(tool);
+  assert.match(html, /th-vision-failed/);
+  assert.match(html, /path leaves the workspace root/);
+  assert.doesNotMatch(html, /<img/);
+});
+
 test("computer 工具:动作标签与目标摘要可读", () => {
   assert.equal(toolAction("computer_request", { mode: "desktop", apps: ["TextEdit"] }).label,
     "申请电脑权限");

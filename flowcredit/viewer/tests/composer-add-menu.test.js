@@ -42,6 +42,16 @@ test("work add menu routes exactly four kinds of context", () => {
   assert.match(html, /只影响本次委托/);
 });
 
+test("work menu exposes the default-off vision egress toggle", () => {
+  const off = workAddMenuHtml({ vision: false });
+  assert.match(off, /vision-btn/);
+  assert.match(off, /视觉检查/);
+  assert.match(off, /默认关闭/);
+  const on = workAddMenuHtml({ vision: true });
+  assert.match(on, /id="vision-btn" aria-pressed="true"/);
+  assert.match(on, /点击关闭：新任务不注册 vision_inspect/);
+});
+
 test("finance work menu disables project and shows corpus scope", () => {
   const html = workAddMenuHtml({ general: false, scopeCount: 3 });
   assert.match(html, /已限定 3 份语料/);

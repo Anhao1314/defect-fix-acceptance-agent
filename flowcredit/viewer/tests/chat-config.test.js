@@ -209,3 +209,51 @@ test("built-in providers cannot be deleted through the settings path", async () 
   await config.deleteChatConfigProvider("kimi");
   assert.equal(posts.length, 0);
 });
+
+test("the vision card renders, saves and reports a connectivity probe", async () => {
+  const visionConfig = {
+    version: "fcode.chat-config/v1",
+    providers: {},
+    default_model: "mock",
+    vision: {
+      base_url: "https://vision.example/v1",
+      model: "vl-1",
+      api_key_set: true,
+      api_key_masked: "sup…cret",
+      input_price_microusd_per_mtok: "1000000",
+      output_price_microusd_per_mtok: "2000000",
+      price_as_of: "2026-11-30",
+    },
+  };
+  const { config, els, posts, setFetch, toasts } = harness({ chatConfig: visionConfig });
+  els["chatcfg-default"] = { innerHTML: "" };
+  els["chatcfg-cards"] = { innerHTML: "" };
+  config.renderChatConfig();
+  const html = els["chatcfg-cards"].innerHTML;
+  assert.match(html, /视觉模型/);
+  assert.match(html, /chatcfg-vision-base_url/);
+  assert.match(html, /chatcfg-vision-model/);
+  assert.match(html, /data-chatcfg-test="vision"/);
+  assert.match(html, /已配置 · vl-1/);
+  assert.doesNotMatch(html, /sup…cret<\/span>/);
+
+  els["chatcfg-vision-model"] = { id: "chatcfg-vision-model", value: "vl-2", innerHTML: "", dataset: {}, textContent: "", isConnected: true, type: "text" };
+  setFetch(call => {
+    if (call.url.endsWith("/test")) {
+      return { ok: true, json: async () => ({
+        ok: true, provider: "vision", model: "vl-2", latency_ms: 88, answer: "yes",
+      }) };
+    }
+    return { ok: true, json: async () => ({
+      config: { ...visionConfig, vision: { ...visionConfig.vision, model: "vl-2" } },
+      models: SNAPSHOT.models,
+      default: "mock",
+    }) };
+  });
+  await config.testChatConfig("vision");
+  const save = posts.find(p => p.url === "/api/settings/model-config");
+  assert.equal(save.body.provider, "vision");
+  assert.equal(save.body.values.model, "vl-2");
+  assert.equal(save.body.values.api_key, undefined, "留空的密钥不会被重写");
+  assert.match(toasts.at(-1), /连接成功 · vl-2 · 88 ms · 回答 yes/);
+});
