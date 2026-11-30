@@ -577,18 +577,19 @@ class Loop:
                     task, observation = self.harness.execute(task, step, round_no=round_no)
                 except AgentError as error:
                     if (
-                        self.harness.max_steps > 1
-                        and error.code in RECOVERABLE_TOOL_ERRORS
+                        error.code in RECOVERABLE_TOOL_ERRORS
                         and repairs < MAX_PROPOSAL_REPAIRS
                     ):
                         # The tool call itself was malformed (a 600-char spawn
                         # objective, a bad regex/range) or chose the wrong
-                        # repair mode (scaffold write, oversized edit). The
-                        # harness has already committed tool_failed; hand the
-                        # error back in context and let the model fix it next
-                        # round instead of killing the whole run. Fast mode
-                        # only, and bounded by the same repair budget as
-                        # proposal-shape repairs.
+                        # repair mode (scaffold write, oversized edit), or a
+                        # otherwise-legal command was refused by host policy
+                        # (``python3 -m pytest``). The harness has already
+                        # committed tool_failed; hand the error back in context
+                        # and let the model fix it next round instead of killing
+                        # the whole run. Bounded by the same repair budget as
+                        # proposal-shape repairs; governance denials never reach
+                        # this branch (they are ``_deny``/``_abort`` above).
                         repairs += 1
                         memory.rejected_proposals = list(memory.rejected_proposals or []) + [{
                             "tool": step["tool"], "code": error.code,
