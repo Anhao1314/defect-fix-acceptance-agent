@@ -10,9 +10,15 @@ rules:
   the budget machinery stays honest even when money is not involved);
 * budget is reserved from a conservative upper bound before dispatch;
 * transport failure is an unknown outcome — no retry, no mock fallback.
-  The single narrow exception is a disconnect before *any* response byte
-  arrived: no request can have been answered, so one re-send is safe and is
-  recorded as ``transport_retries`` on the receipt;
+  Two narrow exceptions are provably-unexecuted requests: a disconnect before
+  *any* response byte arrived, and the statuses a provider returns when it
+  refused the work (429 rate limiting, 502/503/504 gateway/overload). Both
+  retry with bounded exponential backoff + jitter (honoring ``Retry-After``),
+  are capped by ``FCODE_PROVIDER_RETRY_ATTEMPTS`` (default 3, 1 disables),
+  and are recorded on the receipt as ``transport_retries`` /
+  ``status_retries`` / ``retry_wait_ms``. Timeouts, partial bodies, bad JSON
+  and every other HTTP status stay fail-fast — bytes crossed the wire and a
+  re-send could be a second, separately billed call;
 * calls are paced apart when the host sets an interval.
 
 This module is the general engine. ``kimi`` and ``deepseek`` are preset
@@ -520,11 +526,80 @@ def load_compat_settings(
 #: crossed the wire, and re-sending them would risk double billing.
 MAX_ZERO_BYTE_TRANSPORT_RETRIES = 1
 
+#: Statuses that prove the provider refused the work without executing it:
+#: rate limiting (429) and gateway/overload failures (502/503/504). A plain
+#: 500 and every other status stay fail-fast — we cannot prove they were not
+#: (partially) processed and billed.
+PROVIDER_RETRY_STATUSES = frozenset({429, 502, 503, 504})
+#: 1 initial dispatch + 2 retries by default; the env override caps at 6 and
+#: 1 disables retries entirely for strict deployments.
+MAX_PROVIDER_ATTEMPTS = 3
+PROVIDER_RETRY_BASE_MS = 1_000
+PROVIDER_RETRY_MAX_WAIT_MS = 10_000
+PROVIDER_RETRY_JITTER_MS = 250
+
+
+def _retry_policy() -> tuple[int, int]:
+    """(attempts, base_delay_ms) from constants with host env overrides."""
+    attempts, base = MAX_PROVIDER_ATTEMPTS, PROVIDER_RETRY_BASE_MS
+    try:
+        raw = os.environ.get("FCODE_PROVIDER_RETRY_ATTEMPTS", "").strip()
+        if raw:
+            attempts = max(1, min(int(raw), 6))
+    except ValueError:
+        pass
+    try:
+        raw = os.environ.get("FCODE_PROVIDER_RETRY_BASE_MS", "").strip()
+        if raw:
+            base = max(0, min(int(raw), 30_000))
+    except ValueError:
+        pass
+    return attempts, base
+
+
+def _retry_after_ms(error: urllib.error.HTTPError) -> int | None:
+    """``Retry-After`` in milliseconds (seconds or HTTP-date), or None."""
+    try:
+        raw = str(error.headers.get("Retry-After") or "").strip()
+    except Exception:  # noqa: BLE001 — a header we cannot read is simply absent
+        return None
+    if not raw:
+        return None
+    try:
+        return max(0, int(float(raw))) * 1_000
+    except ValueError:
+        pass
+    try:
+        from datetime import datetime, timezone
+        from email.utils import parsedate_to_datetime
+
+        when = parsedate_to_datetime(raw)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        return max(0, int((when - datetime.now(timezone.utc)).total_seconds())) * 1_000
+    except Exception:  # noqa: BLE001 — malformed dates fall back to exponential backoff
+        return None
+
+
+def _backoff_ms(
+    attempt: int, base_ms: int, *, retry_after_ms: int | None = None,
+) -> int:
+    """Exponential backoff with jitter, capped; Retry-After wins when larger."""
+    import random
+
+    delay = min(base_ms * (2 ** (attempt - 1)), PROVIDER_RETRY_MAX_WAIT_MS)
+    delay += random.randint(0, PROVIDER_RETRY_JITTER_MS)
+    if retry_after_ms is not None:
+        delay = max(delay, min(retry_after_ms, PROVIDER_RETRY_MAX_WAIT_MS))
+    return delay
+
 #: Runtime annotations we fold into the usage dict ourselves. ``_has_usage``
 #: must ignore them: a reply whose only "usage" is our own bookkeeping did not
 #: report billable tokens and stays ``usage_missing``.
 _USAGE_ANNOTATION_KEYS = frozenset({
     "transport_retries",
+    "status_retries",
+    "retry_wait_ms",
     "stream",
     "stream_chunks",
     "stream_first_chunk_ms",
@@ -743,6 +818,9 @@ class CompatClient:
             return self._post_stream(body)
         request = self._request(body, stream=False)
         transport_retries = 0
+        status_retries = 0
+        retry_wait_ms = 0
+        attempts, base_ms = _retry_policy()
         while True:
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as response:
@@ -751,17 +829,33 @@ class CompatClient:
             except urllib.error.HTTPError as error:
                 detail = error.read().decode("utf-8", errors="replace")[:200]
                 code = "MODEL_AUTH_FAILED" if error.code in (401, 403) else "MODEL_CALL_FAILED"
+                if error.code in PROVIDER_RETRY_STATUSES and status_retries + 1 < attempts:
+                    # The provider refused the work (rate limit / gateway):
+                    # nothing was executed, so a bounded backoff re-send is safe.
+                    status_retries += 1
+                    wait = _backoff_ms(
+                        status_retries, base_ms, retry_after_ms=_retry_after_ms(error),
+                    )
+                    retry_wait_ms += wait
+                    time.sleep(wait / 1_000)
+                    request = self._request(body, stream=False)
+                    continue
                 raise AgentError(code, f"{self.label} HTTP {error.code}: {detail}") from error
             except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
-                # A 0-byte disconnect is the only case where the provider cannot
-                # have produced an answer. Everything else (timeouts included)
-                # still resolves to MODEL_CALL_FAILED so the caller lands in
-                # recovery_required instead of silently re-billing the round.
+                # A 0-byte disconnect is the only transport case where the
+                # provider cannot have produced an answer. Everything else
+                # (timeouts included) still resolves to MODEL_CALL_FAILED so
+                # the caller lands in recovery_required instead of silently
+                # re-billing the round.
                 if (
                     transport_retries < MAX_ZERO_BYTE_TRANSPORT_RETRIES
                     and _zero_byte_disconnect(error)
                 ):
                     transport_retries += 1
+                    wait = _backoff_ms(transport_retries, base_ms)
+                    retry_wait_ms += wait
+                    time.sleep(wait / 1_000)
+                    request = self._request(body, stream=False)
                     continue
                 raise AgentError("MODEL_CALL_FAILED", f"{self.label} transport: {error}") from error
             except ValueError as error:
@@ -774,6 +868,10 @@ class CompatClient:
         usage = dict(payload.get("usage") or {})
         if transport_retries:
             usage["transport_retries"] = transport_retries
+        if status_retries:
+            usage["status_retries"] = status_retries
+        if retry_wait_ms:
+            usage["retry_wait_ms"] = retry_wait_ms
         return message, usage, str(payload.get("id") or "")
 
     # ------------------------------------------------------------- streaming
@@ -806,6 +904,9 @@ class CompatClient:
         """
         request = self._request(body, stream=True)
         transport_retries = 0
+        status_retries = 0
+        retry_wait_ms = 0
+        attempts, base_ms = _retry_policy()
         while True:
             deltas = 0
             raw_bytes = 0
@@ -852,6 +953,15 @@ class CompatClient:
             except urllib.error.HTTPError as error:
                 detail = error.read().decode("utf-8", errors="replace")[:200]
                 code = "MODEL_AUTH_FAILED" if error.code in (401, 403) else "MODEL_CALL_FAILED"
+                if error.code in PROVIDER_RETRY_STATUSES and status_retries + 1 < attempts:
+                    status_retries += 1
+                    wait = _backoff_ms(
+                        status_retries, base_ms, retry_after_ms=_retry_after_ms(error),
+                    )
+                    retry_wait_ms += wait
+                    time.sleep(wait / 1_000)
+                    request = self._request(body, stream=True)
+                    continue
                 raise AgentError(code, f"{self.label} HTTP {error.code}: {detail}") from error
             except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
                 if (
@@ -860,8 +970,13 @@ class CompatClient:
                     and _zero_byte_disconnect(error)
                 ):
                     # No complete delta arrived: the provider cannot have
-                    # produced an answer, so one re-send is safe and recorded.
+                    # produced an answer, so one backoff re-send is safe and
+                    # recorded.
                     transport_retries += 1
+                    wait = _backoff_ms(transport_retries, base_ms)
+                    retry_wait_ms += wait
+                    time.sleep(wait / 1_000)
+                    request = self._request(body, stream=True)
                     continue
                 details: dict[str, Any] = {
                     "stream_partial": deltas > 0,
@@ -904,6 +1019,10 @@ class CompatClient:
         })
         if transport_retries:
             usage["transport_retries"] = transport_retries
+        if status_retries:
+            usage["status_retries"] = status_retries
+        if retry_wait_ms:
+            usage["retry_wait_ms"] = retry_wait_ms
         if deltas > 0 and not finish_reason:
             # A clean socket EOF mid-stream is indistinguishable from a normal
             # end unless the server said why it finished. No finish_reason
