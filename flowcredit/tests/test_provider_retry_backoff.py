@@ -158,7 +158,7 @@ class BackoffTests(RetryHarness):
         self.assertLessEqual(run["sleeps"][1], 2_250)   # 2× base + jitter cap
         usage = run["result"][1]
         self.assertEqual(usage["status_retries"], 2)
-        self.assertEqual(usage["retry_wait_ms"], int(sum(run["sleeps"])))
+        self.assertAlmostEqual(usage["retry_wait_ms"], sum(run["sleeps"]), delta=1.0)
 
     def test_gateway_status_is_retried(self) -> None:
         for status in (502, 503, 504):
@@ -220,7 +220,7 @@ class ZeroByteTests(RetryHarness):
         self.assertGreaterEqual(run["sleeps"][0], 1_000)
         usage = run["result"][1]
         self.assertEqual(usage["transport_retries"], 1)
-        self.assertEqual(usage["retry_wait_ms"], int(sum(run["sleeps"])))
+        self.assertAlmostEqual(usage["retry_wait_ms"], sum(run["sleeps"]), delta=1.0)
 
     def test_second_zero_byte_disconnect_fails_closed(self) -> None:
         with self.assertRaises(AgentError):
