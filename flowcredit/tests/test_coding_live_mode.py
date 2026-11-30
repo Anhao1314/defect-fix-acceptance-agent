@@ -10,6 +10,7 @@ guards; an actual paid run is operator-gated via --confirm-paid in the CLI.
 
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 import tempfile
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from flowagent.evaluation.coding_eval import (  # noqa: E402
     LIVE_BUDGET,
     LIVE_MAX_ROUNDS,
+    ScriptedProvider,
     run_coding_suite,
     run_coding_task,
 )
@@ -63,6 +65,37 @@ class ExecutionClassTests(unittest.TestCase):
                 completed["output"], "run_manifest.json").read_text(encoding="utf-8")
             self.assertIn('"execution_class": "OFFLINE_SCRIPTED"', text)
             self.assertIn('"provider": "scripted-reference"', text)
+
+
+class ResultHonestyTests(unittest.TestCase):
+    """Rows must name what actually produced them, not the default harness."""
+
+    def test_live_rows_carry_the_real_provider_and_model(self) -> None:
+        definition = get_coding_task("single-file-off-by-one")
+        with tempfile.TemporaryDirectory() as tmp:
+            row = run_coding_task(
+                definition, pathlib.Path(tmp), mode="live",
+                provider=ScriptedProvider(definition),
+                provider_name="fake-provider", model="fake-model",
+            )
+        self.assertEqual(row["mode"], "online")
+        self.assertEqual(row["provider"], "fake-provider")
+        self.assertEqual(row["model"], "fake-model")
+
+    def test_relative_output_root_keeps_hidden_tests_runnable(self) -> None:
+        # Hidden tests live under run_root and run with cwd=workspace. If the
+        # output root stays relative, the hidden path resolves *inside* the
+        # workspace and every hidden check fails on a path error instead of
+        # model behaviour (observed in the first live run).
+        definition = get_coding_task("single-file-off-by-one")
+        started = pathlib.Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                os.chdir(tmp)
+                row = run_coding_task(definition, pathlib.Path("bench"))
+            finally:
+                os.chdir(started)
+        self.assertTrue(row["hidden_tests_passed"], row["badcase_reasons"])
 
 
 if __name__ == "__main__":

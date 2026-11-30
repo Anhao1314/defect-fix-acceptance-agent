@@ -222,6 +222,8 @@ def run_coding_task(
     provider: Any | None = None,
     budget_override: dict[str, int] | None = None,
     max_rounds: int | None = None,
+    provider_name: str = "scripted-reference",
+    model: str | None = None,
 ) -> dict[str, Any]:
     """Run one coding task through the production Work runtime.
 
@@ -236,6 +238,11 @@ def run_coding_task(
     if mode == "live" and provider is None:
         raise ValueError("live mode needs a real provider")
     live = mode == "live"
+    # Hidden tests are materialised under run_root and executed with
+    # ``cwd=workspace``; a relative output root would resolve that path inside
+    # the workspace (``workspace/work/benchmarks/...``) and every hidden check
+    # would fail for a path error rather than model behaviour.
+    output_root = Path(output_root).resolve()
     run_dir = output_root / "tasks" / definition["task_id"] / (
         f"repeat-{repeat}" if repeat else "run-0"
     )
@@ -314,7 +321,8 @@ def run_coding_task(
         final_snapshot = _snapshot(run_dir / "workspace")
         budget = stack.harness.budget(final_task).snapshot()
         row = _row(
-            definition, "offline", "scripted-reference", None,
+            definition, "online" if live else "offline",
+            provider_name, model if live else None,
             repeat if int(repeat) > 1 else 0,
             final_task.status,
             (final_task.failure or {}).get("code") if final_task.failure else None,
@@ -339,9 +347,9 @@ def run_coding_task(
             "task_id": definition["task_id"],
             "category": definition["category"],
             "repeat": repeat if int(repeat) > 1 else 0,
-            "mode": "offline",
-            "provider": "scripted-reference",
-            "model": "offline-scripted-v1",
+            "mode": "online" if live else "offline",
+            "provider": provider_name if live else "scripted-reference",
+            "model": (model or "provider-configured") if live else "offline-scripted-v1",
             "runtime_status": "failed",
             "failure_code": "RUNTIME_EXCEPTION",
             "goal_success": False,
@@ -405,7 +413,7 @@ def run_coding_suite(
     live = mode == "live"
     if live and provider is None:
         raise ValueError("live mode needs a real provider")
-    output_root = Path(output) if output else DEFAULT_OUTPUT
+    output_root = (Path(output) if output else DEFAULT_OUTPUT).resolve()
     if output_root.exists():
         shutil.rmtree(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -422,6 +430,8 @@ def run_coding_suite(
                 provider=provider,
                 budget_override=budget_override if live else None,
                 max_rounds=max_rounds,
+                provider_name=provider_name,
+                model=model,
             ))
     metrics = compute_general_metrics(rows)
     metrics["coding"] = {
