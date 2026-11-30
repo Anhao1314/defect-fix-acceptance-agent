@@ -104,6 +104,24 @@ def run_intent(args: argparse.Namespace) -> int:
     return 0 if metrics["accuracy"]["value"] == 1 else 1
 
 
+def _live_coding_provider(args: argparse.Namespace, env: dict[str, str]):
+    """Build the real provider for a live coding run (deepseek/kimi presets)."""
+    if args.provider == "deepseek":
+        from ..providers.deepseek_config import load_deepseek_settings
+        from .coding_eval import LIVE_MAX_COMPLETION_TOKENS
+
+        settings = load_deepseek_settings(
+            env=env, model=args.model,
+            max_tokens=max(1, int(env.get("DEEPSEEK_MAX_TOKENS") or LIVE_MAX_COMPLETION_TOKENS)),
+        )
+        return settings.provider()
+    if args.provider == "kimi":
+        from ..providers.kimi_config import load_kimi_settings
+
+        return load_kimi_settings(env=env, model=args.model).provider()
+    raise SystemExit(f"coding live mode supports deepseek/kimi, got {args.provider!r}")
+
+
 def run_coding(args: argparse.Namespace) -> int:
     output_root = args.output if args.output else DEFAULT_CODING_OUTPUT
     if args.list:
@@ -117,18 +135,47 @@ def run_coding(args: argparse.Namespace) -> int:
             ],
         }, ensure_ascii=False, indent=2))
         return 0
+    env = None
+    provider = None
+    if args.online:
+        env = provider_env(provider=args.provider)
+        gate = check_online_gate(
+            provider_name=args.provider, model=args.model, env=env,
+            confirm_paid=args.confirm_paid,
+        )
+        if not gate["ok"]:
+            print(f"ONLINE_MODEL=NOT_RUN — {gate['reason']}")
+            print("真实模型通过率 = NOT_MEASURED")
+            return 3
+        provider = _live_coding_provider(args, env)
     completed = run_coding_suite(
         output_root,
         task_ids=args.tasks,
         repeat=args.repeat,
+        mode="live" if args.online else "offline-scripted",
+        provider=provider,
+        provider_name=args.provider if args.online else "scripted-reference",
+        model=args.model if args.online else None,
     )
+    secrets = [
+        str(value) for key, value in (env or {}).items()
+        if key.endswith("_API_KEY") and value
+    ]
+    if secrets:
+        for name in ("summary.md", "summary.json", "run_manifest.json"):
+            target = Path(completed["output"]) / name
+            if target.exists():
+                _write(target, redact_text(target.read_text(encoding="utf-8"), secrets))
     print(f"artifacts: {completed['output']}")
     print(f"runs: {len(completed['results'])}; case expectations met: "
           f"{completed['all_case_expectations_met']}; hidden tests passed: "
           f"{completed['all_hidden_tests_passed']}")
-    print("execution class: OFFLINE_SCRIPTED")
-    print("ONLINE_MODEL=NOT_RUN")
-    print("真实模型通过率 = NOT_MEASURED")
+    if args.online:
+        print(f"execution class: LIVE_MODEL · provider {args.provider} · model {args.model or '(configured)'}")
+    else:
+        print("execution class: OFFLINE_SCRIPTED")
+        print("ONLINE_MODEL=NOT_RUN")
+        print("真实模型通过率 = NOT_MEASURED")
     return completed["exit_code"]
 
 
