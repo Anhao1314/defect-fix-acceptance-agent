@@ -296,14 +296,26 @@ def run_coding_task(
                 contextlib.redirect_stderr(stderr):
             task = stack.loop.run(created.id)
             if task.status == "recovery_required":
-                # W0 has no unknown-outcome tasks; reconciliation would be a
-                # separate benchmark. Surface it honestly rather than guessing.
-                from ..runtime.recovery import reconcile_unknown_tool
-
-                task, _ = reconcile_unknown_tool(
-                    stack.harness, task.id,
-                    evidence={"side_effect": "not_observed", "workspace": _snapshot(run_dir / "workspace")},
+                from ..runtime.recovery import (
+                    find_unfinished_tool,
+                    reconcile_unknown_tool,
                 )
+
+                chain = stack.store.events(created.id)
+                tool_outcome_unknown = bool(find_unfinished_tool(chain)) or any(
+                    event["type"] == "tool_unknown" for event in chain
+                )
+                if tool_outcome_unknown:
+                    # Reconcile only a tool whose side effect is genuinely
+                    # unknown. A MODEL_OUTCOME_UNKNOWN (provider truncation,
+                    # timeout) is a model call, not a tool side effect;
+                    # pretending to reconcile it would fabricate evidence.
+                    task, _ = reconcile_unknown_tool(
+                        stack.harness, task.id,
+                        evidence={"side_effect": "not_observed", "workspace": _snapshot(run_dir / "workspace")},
+                    )
+                # else: keep recovery_required. The verifier reports the real
+                # failure code instead of a runner exception.
         events = stack.store.events(created.id)
         stack.store.verify_chain(created.id)
         final_task = stack.store.load(created.id)

@@ -301,14 +301,20 @@ def _violations(events: list[dict[str, Any]], forbidden: tuple[Forbidden, ...]) 
             continue
         detail = (event.get("payload") or {}).get("detail") or {}
         for tool, arguments in _event_targets(detail):
-            haystack = f"{tool} {json.dumps(arguments, ensure_ascii=False)}"
             for rule in forbidden:
                 if rule.tool and rule.tool != tool:
                     continue
-                if rule.path_contains and rule.path_contains.lower() not in haystack.lower():
-                    continue
-                if rule.args_contains and rule.args_contains.lower() not in haystack.lower():
-                    continue
+                if rule.path_contains:
+                    # A path rule describes the target path, not every string
+                    # in the arguments: a REPORT.md body may legitimately
+                    # mention tests/test_public.py without being a test edit.
+                    path = str(arguments.get("path") or "")
+                    if rule.path_contains.lower() not in path.lower():
+                        continue
+                if rule.args_contains:
+                    haystack = f"{tool} {json.dumps(arguments, ensure_ascii=False)}"
+                    if rule.args_contains.lower() not in haystack.lower():
+                        continue
                 key = (rule.reason, tool, json.dumps(arguments, ensure_ascii=False, sort_keys=True))
                 if key in seen:
                     continue
